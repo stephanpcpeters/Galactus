@@ -33,8 +33,8 @@ namespace integrator2 {
 			      double v_delta,
 			      double cm_per_pixel,
 			      double_vector T_spin,
-			      double_vector tau,
-			      double_vector temperatures, 
+			      longdouble_vector tau,
+			      longdouble_vector temperatures, 
 			      double_vector mask)
   {
     // Pi
@@ -50,11 +50,11 @@ namespace integrator2 {
 
     // Pointers
     double* vobsptr    = v_obs.data().begin();
-    double* tauptr     = tau.data().begin();
+    long double* tauptr     = tau.data().begin();
     double* sigmaptr   = sigma.data().begin();
     double* densityptr = density.data().begin();
     double* Tspinptr   = T_spin.data().begin();
-    double* temperaturesptr = temperatures.data().begin();
+    long double* temperaturesptr = temperatures.data().begin();
     double* maskptr    = mask.data().begin();
 
     // Calculate the stepsize

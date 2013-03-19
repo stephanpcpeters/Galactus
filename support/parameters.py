@@ -313,8 +313,6 @@ class Galaxy:
         if self.distance_free:
             self.distance = parameters.pop()
       
-        if self.T_spin_free:
-            self.T_spin = parameters.pop()
 
         if len(self.rotationcurve_free) > 0:
             for i in range(len(self.rotationcurve_free)):
@@ -372,8 +370,6 @@ class Galaxy:
         if self.distance_free:
             builder.append(self.distance)
 
-        if self.T_spin_free:
-            builder.append(self.T_spin)
 
         if len(self.rotationcurve_free) > 0:
             builder = builder + self.rotationcurve_free
@@ -492,7 +488,6 @@ class Galaxy:
         config.set('physical','v_sys_free',self.v_sys_free)
         config.set('physical','v_sys_bounds',self.v_sys_bounds)
         config.set('physical','T_spin',"%s" % self.T_spin)
-        config.set('physical','T_spin_free',self.T_spin_free)
 
 
         config.set('physical','rotationcurve_function', "%s" % self.rotationcurve_function)
@@ -687,8 +682,7 @@ class Galaxy:
 
                 
         # T_spin
-        self.T_spin      = config.getfloat("physical","T_spin")
-        self.T_spin_free = config.getboolean("physical","T_spin_free")
+        self.T_spin      = eval(config.get("physical","T_spin"))
         
         
         # Clip paramater
