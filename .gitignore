@@ -1,0 +1,6 @@
+# Ignore files for the GIT commit system
+*~
+*#
+*.pyc
+*.so
+support/src/build/
