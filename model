@@ -1,0 +1,95 @@
+#!/usr/bin/python
+
+"""Main program"""
+#import matplotlib
+#matplotlib.use("agg")
+
+
+from support.parameters import Galaxy
+from sys import argv
+from support import spline
+from support.mainmodel import model
+from support.spline import *
+from support.output import save_opacity, save_intensities, save_atoms, \
+    plot_integratedprofile, plot_moment0, plot_moment1, plot_moment2,  \
+    plot_interpolated
+from os import system
+from support.fitting import perform_fitting, plot_error
+from numpy import isnan, arange
+
+do_fit = True
+
+# Test if the program was started with a model galaxy
+if len(argv) == 2:
+    # in that case use that file
+    parametersfile = argv[1]
+elif len(argv) == 1:
+    # otherwise go for the default
+    print "Please specify a .ini file to start with"
+    print "Usage: %s galaxies/file.ini" % argv[0]
+else:
+    parametersfile = argv[-1]
+    options = argv[1:-1]
+    if ("--no-fit" in options) or ("-N" in options):
+        do_fit = False
+
+
+
+# Initialize the galaxy parameters
+galaxy = Galaxy(parametersfile)
+galaxy.plotresults = False
+del parametersfile
+
+# Remove all previous dataproducts
+system("rm -fr results/%s*" % galaxy.name)
+
+# Check if we need to fit data. Do so if required
+name = galaxy.name
+if galaxy.requires_fitting() and do_fit:   
+    print "Going to fitting"
+    galaxy, error = perform_fitting(galaxy)    
+    del error
+
+# Plot the interpolated stuff if desired
+if galaxy.requires_interpolated_plots():
+    plot_interpolated(galaxy)
+
+galaxy.print_parameters()
+
+# Run the model
+visible, tau, Temperatures, missing = model(galaxy)
+ 
+# Final diagnostic plot, for the fun of it
+if galaxy.requires_fitting() and do_fit:
+    galaxy.phase = "final"
+    Error = plot_error(Temperatures[0], galaxy.referenceimage, galaxy, galaxy.noise)
+
+# Catch any NaN (by smooth, not my fault)
+for T in Temperatures:
+    T[isnan(T)] = 0
+
+# Save output cubes if desired
+if galaxy.output_cube_missing:
+    save_atoms(missing, galaxy,"missing")
+if galaxy.output_cube_visible:
+    save_atoms(visible, galaxy,"visible")
+if galaxy.output_cube_total:
+    save_atoms(visible + missing, galaxy,"total")
+if galaxy.output_cube_intensity:
+    save_intensities(Temperatures[0], galaxy)
+if galaxy.output_cube_opacity:
+    save_opacity(tau, galaxy)
+
+# If desired, plot the integrated profile
+if galaxy.output_integratedprofile:
+    plot_integratedprofile(Temperatures[0], galaxy)
+
+# Moments?
+if galaxy.output_moment0:
+    plot_moment0(Temperatures[0], galaxy)
+if galaxy.output_moment1:
+    plot_moment1(Temperatures[0], galaxy)
+if galaxy.output_moment2:
+    plot_moment2(Temperatures[0], galaxy)
+
+

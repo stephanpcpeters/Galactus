@@ -1,0 +1,6 @@
+cd support/src
+rm -fr build
+mkdir build
+cd build
+cmake ..
+gmake
