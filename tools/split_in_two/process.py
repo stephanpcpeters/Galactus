@@ -35,7 +35,9 @@ def getleft(parameterfile):
     # Set fitting functions to fixed
     galaxy.shift_y_free     = False
     galaxy.vsys_free        = False
+    galaxy.inclination_free = False
     galaxy.shift_x_free     = False
+    galaxy.pa_free          = False
 
     # Create the r axis
     r = arange(data.shape[2]) - data.shape[2]/2 - galaxy.shift_y
@@ -58,6 +60,16 @@ def getleft(parameterfile):
         galaxy.shift_y += rnew - rold    
         r = arange(left.shape[2]) - left.shape[2]/2  - galaxy.shift_y
         pyfits.writeto("galaxies/%s-left.fits" % name, left, header, clobber=True)
+        image = ["galaxies/%s-left.fits" % name] 
+
+        # If there are multiple images getting fit, parse those as well
+        if len(galaxy.image) > 1:
+            for i, imagename in enumerate(galaxy.image[1:]):
+                obj = pyfits.open(imagename)[0]
+                obj.data = obj.data[:, :, :r0+1]
+                obj.writeto("galaxies/%s-left-%s.fits" % (name, i), clobber=True)
+                image.append("galaxies/%s-left-%s.fits" % (name, i))
+
 
         if galaxy.maskname != None:
             obj_mask = pyfits.open(galaxy.maskname)[0]
@@ -78,7 +90,7 @@ def getleft(parameterfile):
     galaxy.name  = "%s-left" % name
     galaxy.halforwhole = "half"
     galaxy.warp_theta_bounds = (0, 2*pi)
-    galaxy.image = ["galaxies/%s-left.fits" % name] 
+    galaxy.image = image
     galaxy.save_ini("galaxies/%s-left.ini" % name)
 
     return
@@ -120,12 +132,23 @@ def getright(parameterfile):
 
     # Select the data
     if not r0 is None:
+
+        # Create the first image
         right = data[:, :, r0:]
         r = arange(right.shape[2]) - right.shape[2]/2  - galaxy.shift_y
         rnew = r[-1]
         galaxy.shift_y += rnew - rold    
         r = arange(right.shape[2]) - right.shape[2]/2  - galaxy.shift_y
         pyfits.writeto("galaxies/%s-right.fits" % name, right, header, clobber=True)
+        image = ["galaxies/%s-right.fits" % name] 
+
+        # If there are multiple images getting fit, parse those as well
+        if len(galaxy.image) > 1:
+            for i, imagename in enumerate(galaxy.image[1:]):
+                obj = pyfits.open(imagename)[0]
+                obj.data = obj.data[:, :, r0:]
+                obj.writeto("galaxies/%s-right-%s.fits" % (name, i), clobber=True)
+                image.append("galaxies/%s-right-%s.fits" % (name, i))
 
         if galaxy.maskname != None:
             obj_mask = pyfits.open(galaxy.maskname)[0]
@@ -146,7 +169,7 @@ def getright(parameterfile):
     galaxy.name  = "%s-right" % name
     galaxy.halforwhole = "half"
     galaxy.warp_theta_bounds = (0, 2*pi)
-    galaxy.image = ["galaxies/%s-right.fits" % name] 
+    galaxy.image = image
     galaxy.save_ini("galaxies/%s-right.ini" % name)
     return
 
@@ -158,4 +181,10 @@ def process(parameterfile):
 
     return
 
-process("results/NGC5907.ini")
+filenames = "ESO115-G021.ini  ESO138-G014.ini  ESO146-G014.ini  ESO274-G001.ini  IC2531.ini  IC5052.ini  IC5249.ini  NGC5907.ini UGC7321.ini".split()
+
+
+for filename in filenames:
+    process("results/%s" % filename)
+
+
