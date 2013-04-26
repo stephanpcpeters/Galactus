@@ -1,14 +1,13 @@
-#!/usr/bin/python
+"""Contains all functions related to beam smearing.
 
-"""Support function related to beam smearing"""
+This module only generates the kernel and then sends the actual data to
+the C++ beam2 module."""
 
 import time
 import beam2
 from numpy import arange, array, exp, ceil, zeros, sqrt, log, float128
 
-
-
-def smooth_cube(cube, galaxy, fwhm):
+def smooth_cube(cube, galaxy, fwhm, verbose=True):
     """Expects a cube of shape VXY and applies a smooth"""
     
     # Convert the FWHM of the beam in arcsec to a sigma in pixels
@@ -33,6 +32,7 @@ def smooth_cube(cube, galaxy, fwhm):
         cube2[index, :, :] = beam2.convolve(cube[index, :, :], \
                                            cube2[index, :, :], kernel)
 
-    print "  %.2f seconds" % (time.time() - starttime)
+    if verbose:
+        print "  %.2f seconds" % (time.time() - starttime)
 
     return cube2

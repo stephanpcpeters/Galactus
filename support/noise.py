@@ -15,7 +15,7 @@ def __real_noise(data, beamsize, smeared_noise, galaxy):
         x = normal(0, unsmeared_noise, size=size).astype(float128)
 
         # Smear the data
-        x = smooth_cube(x, galaxy, beamsize)
+        x = smooth_cube(x, galaxy, beamsize, verbose=False)
 
         return x
 
