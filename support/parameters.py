@@ -606,7 +606,7 @@ class Galaxy:
 
             # Velocity parameters
             self.v_cube_min   = config.getfloat("cube","v_cube_min")
-            self.v_cube_N     = config.getfloat("cube","v_cube_N")
+            self.v_cube_N     = int(config.getfloat("cube","v_cube_N"))
             self.v_cube_delta = config.getfloat("cube","v_cube_delta")
 
             # Radii
