@@ -33,7 +33,7 @@ def __real_noise(data, beamsize, smeared_noise, galaxy):
     unsmeared_noise = (smeared_noise - b) / a
 
     # Make the final noise set
-    noise = f(x0, data.shape, beamsize, smeared_noise, galaxy)
+    noise = f(unsmeared_noise, data.shape, beamsize, smeared_noise, galaxy)
 
     return data + noise
 
