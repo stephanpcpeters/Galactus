@@ -1,5 +1,4 @@
-#!/usr/bin/python
-
+"""The main physical model generation library"""
 
 # Personal libraries
 from integrator import integrate

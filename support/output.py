@@ -1,5 +1,3 @@
-#!/usr/bin/python
-
 """Contains the function that can output the data"""
 
 

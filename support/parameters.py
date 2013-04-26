@@ -1,5 +1,3 @@
-#!/usr/bin/python
-
 """Parameter parsing file. This file contains all code which deals
    with parsing a .ini file"""
 

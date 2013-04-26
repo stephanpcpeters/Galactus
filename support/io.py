@@ -1,5 +1,3 @@
-#!/usr/bin/python
-
 """support.io deals with all input / output tasks"""
 
 import pyfits

@@ -1,18 +1,12 @@
-#!/usr/bin/python
+"""Integration library that performs the line-of-sight integration"""
 
-"""The integrators"""
-
-
-from progressbar import *
 from support import *
 import pyublas
 import integrator2
 from mymath import cdf
 import numpy
 import time
-from numpy import *
-
-  
+from numpy import * 
 
 def _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy, verbose=True):
     """Integrate the model assuming there is no absorption present."""
