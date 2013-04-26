@@ -7,6 +7,7 @@ from mymath import sech, hanning
 from io import say
 from beam import smooth_cube
 import functions
+from noise import add_noise
     
 # General imports
 import time
@@ -27,26 +28,26 @@ except NameError:
     raise SystemExit
 
 def get_maxr(galaxy):
-        """Find the maximum radius within the central plane"""
+    """Find the maximum radius within the central plane"""
 
-        # If we already did this, skip the rest of the task
-        if galaxy.maxr != None:
-            return galaxy.maxr
-
-        # Create the coordinate system
-        x, y, z, i, shape = carthesian_coordinates(galaxy, verbose=False, padding=0, applymask=False)
-
-        # Generate the cylindrical system
-        r, theta = cylindrical_coordinates(x, y, verbose=False)
-
-        # Mask if required
-        #if galaxy.mask_ZYX != None:
-        #    r[galaxy.mask_ZYX == 0] = 0
-        
-        # Set to galaxy
-        galaxy.maxr = amax(r[:,:,r.shape[2]/2])
-        
+    # If we already did this, skip the rest of the task
+    if galaxy.maxr != None:
         return galaxy.maxr
+
+    # Create the coordinate system
+    x, y, z, i, shape = carthesian_coordinates(galaxy, verbose=False, padding=0, applymask=False)
+
+    # Generate the cylindrical system
+    r, theta = cylindrical_coordinates(x, y, verbose=False)
+
+    # Mask if required
+    #if galaxy.mask_ZYX != None:
+    #    r[galaxy.mask_ZYX == 0] = 0
+        
+    # Set to galaxy
+    galaxy.maxr = amax(r[:,:,r.shape[2]/2])
+        
+    return galaxy.maxr
 
 
 def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
@@ -335,16 +336,11 @@ def model(galaxy):
     del T
 
     # Noise
-    """if galaxy.noise > 0:
-        temp = []   
-        for T in smoothtemperatures:
-            print "> Inserting noise of %.1f K" % galaxy.noise
-            T += normal(loc=0.0, scale=galaxy.noise, size=T.shape)
-            temp.append(T)
-            print "  Maximum S/N: %.1f" % (amax(T) / galaxy.noise)
-        del T
-        smoothtemperatures = temp
-        del temp"""
+    if not galaxy.noise is None and not galaxy.dofit:
+        say("\nRandom noise", "cyan")
+        for i, noise in enumerate(galaxy.noise):
+            print "> Generating noise at %.1f Kelvin" % noise
+            smoothtemperatures[i] = add_noise(smoothtemperatures[i], galaxy.beam[i], noise, galaxy)
 
 
     # Convert back to smaller masks

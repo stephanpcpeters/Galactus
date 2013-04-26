@@ -15,6 +15,8 @@ from numpy import *
 class Galaxy:
     """Galaxy parameters class"""
 
+
+
     def __fancylist( listofnumbers, format="%0.2f"):
         """Format all numbers in a list, useful for printing"""
         print "\n",listofnumbers,"\n"
@@ -228,7 +230,7 @@ class Galaxy:
         print "shift_y                    ",self.shift_y,"\t", self.shift_y_free
         print "v_sys                      ",self.v_sys,"\t", self.v_sys_free
         print "distance                   ",self.distance, "\t",self.distance_free
-        print "T_spin                     ",self.T_spin,"\t", self.T_spin_free
+        print "T_spin                     ",self.T_spin
 
 
         print "rotationcurve_function     ",self.rotationcurve_function

@@ -50,7 +50,7 @@ def plot_error_channels(model, real, galaxy, noise):
     axis_y *= galaxy.cell
 
     if noise == 0:
-	noise = 1
+        noise = 1
     levels = [-1.5*noise, 1.5*noise, 4*noise, 10*noise]
 
     for i, velocity in enumerate(axis_v):

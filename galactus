@@ -1,9 +1,6 @@
 #!/usr/bin/python
 
-"""Main program"""
-#import matplotlib
-#matplotlib.use("agg")
-
+"""Main program for the data analysis"""
 
 from support.parameters import Galaxy
 from sys import argv
@@ -38,6 +35,7 @@ else:
 # Initialize the galaxy parameters
 galaxy = Galaxy(parametersfile)
 galaxy.plotresults = False
+galaxy.dofit       = do_fit
 del parametersfile
 
 # Remove all previous dataproducts
