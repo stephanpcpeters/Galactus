@@ -360,8 +360,6 @@ def fit_phase2(galaxy):
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
     scales = boundaries.get_scales(galaxy)
 
-    print galaxy.get_free_params()
-    
     # Maximum number of iterations
     maxcount = 60 * len(galaxy.get_free_params())
 

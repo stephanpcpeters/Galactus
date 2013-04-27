@@ -98,8 +98,7 @@ def get_bounds(galaxy):
         upper = upper + [galaxy.warp_theta_bounds[1]] + [i[1] for i in galaxy.warp_z_bounds]
         lower = lower + [galaxy.warp_theta_bounds[0]] + [i[0] for i in galaxy.warp_z_bounds]
 
-    bounds = [(lower[i], upper[i]) for i in arange(len(upper))]        
-    print bounds
+    bounds = [(lower[i], upper[i]) for i in arange(len(upper))]  
 
     return upper, lower, bounds
 
@@ -137,7 +136,6 @@ def get_bounds_rotationcurve(galaxy):
     # Create the meshgrid
     plane_xx, plane_vv = meshgrid(axis_x, axis_v)
     plane_xa = abs(plane_xx)
-    print plane_xa.shape, "XA"
 
     # Flip one side so the velocity is in the same direction on both sides
     plane_vv[plane_xx <= 0] = -1*plane_vv[plane_xx <= 0]
