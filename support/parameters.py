@@ -2,18 +2,14 @@
    with parsing a .ini file"""
 
 from os.path import exists
-from numpy import array, isnan
 from os import getcwd
-#from mainmodel import cathesian_coordinates
 from io import say
 import pyfits 
-import ConfigParser
+import iniparse
 from numpy import *
 
 class Galaxy:
     """Galaxy parameters class"""
-
-
 
     def __fancylist( listofnumbers, format="%0.2f"):
         """Format all numbers in a list, useful for printing"""
@@ -27,7 +23,7 @@ class Galaxy:
            input values from a different ini file"""
 
         # Load the comparison model
-        config = ConfigParser.ConfigParser()
+        config = iniparse.ConfigParser()
         config.read(self.comparison)
         
         # Rotation curve
@@ -190,11 +186,10 @@ class Galaxy:
     def get_boundaries(self):
         """Get the boundariesmask"""
 
-        print self.boundariesname
-        if self.boundariesname == "None":
+        if self.boundariesname is None:
             return ones(self.referenceimage[0].shape)
 
-        if self.mask_boundaries != None:
+        if not self.mask_boundaries is None:
             return self.mask_boundaries
 
         mask = 1 * (isnan(pyfits.open(self.boundariesname)[0].data) == 0)
@@ -408,24 +403,14 @@ class Galaxy:
 
     
     def save_ini(self,filename_out):
-        """Saves the results back into an ini file. Unfortunately never figured out how to make this look fancy."""
-
-        config = ConfigParser.RawConfigParser()
-        # When adding sections or items, add them in the reverse order of
-        # how you want them to be displayed in the actual file.
-        # In addition, please note that using RawConfigParser's and the raw
-        # mode of ConfigParser's respective set functions, you can assign
-        # non-string values to keys internally, but will receive an error
-        # when attempting to write to a file or when you get it in non-raw
-        # mode. SafeConfigParser does not allow such assignments to take place.
+        """Saves the results back into an ini file."""
         
-        # Define the sections
-        config.add_section('output')
-        config.add_section('integrator')
-        config.add_section('physical')
-        config.add_section('cube')
+        # Read the original .ini file
+        config = iniparse.ConfigParser()
+        config.read(self.inifilename)
 
         # OUTPUT
+        print self.output_cube_intensity
         config.set('output','cube_intensity', self.output_cube_intensity)
         config.set('output','cube_opacity',self.output_cube_opacity)
         config.set('output','cube_total',self.output_cube_total)
@@ -444,8 +429,7 @@ class Galaxy:
         config.set('output','XV_map',self.output_XV_map)
         config.set('output','max_temperature_X',self.output_max_temperature_X)
         config.set('output','max_temperature_XY',self.output_max_temperature_XY)
-        
-
+    
 
         # INTEGRATOR
         config.set('integrator','intermediate_results', self.output_intermediates)
@@ -486,7 +470,7 @@ class Galaxy:
 
         config.set('physical','v_sys',"%s" % self.v_sys)
         config.set('physical','v_sys_free',self.v_sys_free)
-        config.set('physical','v_sys_bounds',self.v_sys_bounds)
+        config.set('physical','v_sys_bounds',repr(self.v_sys_bounds))
         config.set('physical','T_spin',"%s" % self.T_spin)
 
 
@@ -522,14 +506,6 @@ class Galaxy:
         config.set('physical','warp_r',           "%s" % repr(self.warp_r))
         config.set('physical','warp_z',           "%s" % repr(self.warp_z))
         config.set('physical','warp_z_bounds',    "%s" % repr(self.warp_z_bounds))
-
-        self.warp_function     = eval(config.get("physical","warp_function"))
-        self.warp_theta        = eval(config.get("physical","warp_theta"))
-        self.warp_theta_bounds = eval(config.get("physical","warp_theta_bounds"))
-        self.warp_r            = eval(config.get("physical","warp_r"))
-        self.warp_z            = eval(config.get("physical","warp_z"))
-        self.warp_z_bounds     = eval(config.get("physical","warp_z_bounds"))
-
 
         config.set('physical','inclination_function', "%s" % self.inclination_function)
         config.set('physical','inclination_free', "%s" % repr(self.inclination_free))
@@ -567,8 +543,9 @@ class Galaxy:
             raise SystemExit
         
         # Create a config object from the ini
-        config = ConfigParser.ConfigParser()
+        config = iniparse.ConfigParser()
         config.read(filename)
+        self.inifilename = filename
 
         # Parse the cube settings
         try:
@@ -577,7 +554,7 @@ class Galaxy:
             image = ""
 
         # Beam
-        self.beam             = eval(config.get("physical","beam"))
+        self.beam = eval(config.get("physical","beam"))
 
         # Check if we have to match to a cube
         if image != None:
@@ -745,13 +722,11 @@ class Galaxy:
         self.dispersiontensor_free   = config.getboolean("physical","dispersiontensor_free")
 
 
-        # Number of cores 
+        # Do we wish to plot intermediate results?
         self.output_intermediates  = config.getboolean("integrator","intermediate_results")
-
 
         # Accuracy
         self.accuracy  = config.getfloat("integrator","accuracy")
-
 
         # Output products
         self.output_radius_rotationcurve      = config.getboolean("output","radius_rotationcurve")
@@ -759,51 +734,43 @@ class Galaxy:
         self.output_radius_flaring            = config.getboolean("output","radius_flaring")
         self.output_radius_velocitydispersion = config.getboolean("output","radius_velocitydispersion")
         self.output_integratedprofile         = config.getboolean("output","integratedprofile")
-
-
         self.output_XV_map                    = config.getboolean("output","XV_map")
         self.output_max_temperature_X         = config.getboolean("output","max_temperature_X")
         self.output_max_temperature_XY        = config.getboolean("output","max_temperature_XY")
-
         self.output_radius_scale              = config.get("output","radius_scale")
-
         self.output_moment0                   = config.getboolean("output","moment0")
         self.output_moment1                   = config.getboolean("output","moment1")
         self.output_moment2                   = config.getboolean("output","moment2")
         self.output_moment3                   = config.getboolean("output","moment3")
-
         self.output_cube_visible              = config.getboolean("output","cube_visible")
         self.output_cube_missing              = config.getboolean("output","cube_missing")
         self.output_cube_opacity              = config.getboolean("output","cube_opacity")
         self.output_cube_total                = config.getboolean("output","cube_total")
         self.output_cube_intensity            = config.getboolean("output","cube_intensity")
 
-
+        # Masks
         self.mask_ZYX = None
         self.mask_VYX = None
 
+        # Run a quick check on the validity of the parameters
         self.checkparameters()
 
         return
 
     def checkparameters(self):
-        """Self diagnostic for the parameters"""
+        """Diagnostic check on the parameters"""
 
         bad = False
         
         # Check the right inclination_function
         if not (self.inclination_function == 1 or self.inclination_function == 2):
             say("ERROR: Expected inclination_function to be 1 or 2, instead got %s" % self.inclination_function, color="highlightedred")
-            bad = True
-
-            
+            bad = True          
            
         # Check the right PA_function
         if not (self.PA_function == 1 or self.PA_function == 2):
             say("ERROR: Expected PA_function to be 1 or 2, instead got %s" % self.PA_function, color="highlightedred")
             bad = True
-                   
-        
 
         if bad:
             print "\nPlease fix the above errors and retry."
@@ -813,11 +780,11 @@ class Galaxy:
         return
 
 
-    def __init__(self, filename=""):
+    def __init__(self, filename=None):
         
         # If supplied with a filename (e.g. gal = galaxy(filename))
         # parse that file
-        if filename:
+        if not filename is None:
             self.parse_ini(filename)
 
         # Initial values

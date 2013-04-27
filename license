@@ -12,6 +12,9 @@ works if you are using the fitting algorithms:
 - Kroshko, D. 2007–, OpenOpt: Free scientific-engineering software 
   for mathematical modeling and optimization
 
+The iniparse python library has it's own licensing information in the
+support/iniparse/license folder.
+
 Copyright (c) 2011-2013, Stephan Peters, s.p.c.peters@gmail.com
 All rights reserved.
 
