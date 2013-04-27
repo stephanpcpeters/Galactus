@@ -1,6 +1,6 @@
 """Support function for fitting which provides the boundaries"""
 
-from numpy import ones, zeros, arange, meshgrid, array, amax, amin, floor
+from numpy import ones, zeros, arange, meshgrid, amax, amin
 from numpy import sum as sum2
 
 def get_scales(galaxy):

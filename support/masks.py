@@ -4,7 +4,7 @@ import beam
 import pyfits
 from mainmodel import carthesian_coordinates, cylindrical_coordinates,\
     get_maxr
-from numpy import array, mgrid, zeros, sum, sqrt, isnan, float128
+from numpy import array, zeros, sum, isnan, float128
 
 def create_planefittingmask(galaxy):
     """Mask the central plane of the image"""

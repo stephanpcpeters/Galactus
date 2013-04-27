@@ -2,7 +2,6 @@
    with parsing a .ini file"""
 
 from os.path import exists
-from os import getcwd
 from io import say
 import pyfits 
 import iniparse

@@ -7,18 +7,15 @@ from output import save_intensities, save_atoms, \
     plot_interpolated, plot_errorprogression
 from scipy.optimize import *
 from spline import all_to_spline
-import pyfits
 from os import system
 import functions
-import matplotlib
 import pylab
 from openopt import *
 import boundaries
 import mainmodel
-from os import system
 import masks
 from numpy import sum as sum2
-from numpy import isnan, arange, amax, float64, ones, array
+from numpy import isnan, arange, amax, float64, array
 from openopt import GLP
 
 

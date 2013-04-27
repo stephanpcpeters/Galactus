@@ -2,8 +2,7 @@
 
 from beam import smooth_cube
 from numpy.random import normal
-from scipy.optimize import brute
-from numpy import std, float128, arange, float64
+from numpy import std, float128
 
 def __real_noise(data, beamsize, smeared_noise, galaxy):
     """Convert the beamsmeared noise to an unsmeared one"""

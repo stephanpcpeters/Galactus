@@ -1,9 +1,8 @@
 """Tools for converting the main functions into interpolated functions"""
 
 import functions
-from scipy.interpolate import interp1d
 from mainmodel import get_maxr
-from numpy import linspace, ones, array, floor, float64, ceil
+from numpy import linspace, ceil
 
 
 def all_to_spline(galaxy, N=None, scalar=1):

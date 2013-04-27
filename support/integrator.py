@@ -3,8 +3,6 @@
 from support import *
 import pyublas
 import integrator2
-from mymath import cdf
-import numpy
 import time
 from numpy import * 
 

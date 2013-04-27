@@ -1,7 +1,5 @@
 """Contains the function that can output the data"""
 
-
-from scipy.interpolate import interp1d
 import pylab
 import pyfits
 from mainmodel import get_maxr
@@ -212,7 +210,6 @@ def plot_radius_rotationcurve(galaxy):
 
     # Extract the rotation curve
     x = arange(0, get_maxr(galaxy), 0.1)
-    print "Y"
     y = functions.rotationcurve(galaxy, x)
 
 

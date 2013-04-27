@@ -171,8 +171,6 @@ def get_sigma(galaxy, r, theta, i, verbose = True):
 
     sigma_scalar = functions.velocitydispersion(galaxy, r)
 
-    scalar = sum2(array(galaxy.dispersiontensor)**2)
-
     sigma_z      = sigma_scalar * galaxy.dispersiontensor[0]
     sigma_r      = sigma_scalar * galaxy.dispersiontensor[1] 
     sigma_theta  = sigma_scalar * galaxy.dispersiontensor[2] 

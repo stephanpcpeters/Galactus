@@ -1,6 +1,5 @@
 """support.io deals with all input / output tasks"""
 
-import pyfits
 import pylab
 from numpy import *
 
