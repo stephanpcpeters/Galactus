@@ -1,4 +1,8 @@
-Test1 is a test of a simple model with noise 0.1 K
-Test2 is a test of a simple model with noise 1.0 K
-Test3 is a test of a simple model with noise 3.0 K
-Test4 is a test of a simple model with noise 11.0 K
+Set 1: Simple models without warps or lags. No absorption.
+Test01 is a test of model with noise 0.1 K
+Test02 is a test of model with noise 1.0 K
+Test03 is a test of model with noise 3.0 K
+Test04 is a test of model with noise 11.0 K
+
+Set 2: Simple models without warps or lags. With absorption.
+Test05 is a test of model with noise 0.1 K
