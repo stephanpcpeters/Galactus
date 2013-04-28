@@ -5,3 +5,5 @@
 *.so
 support/src/build/
 galactus.nja
+tools/maskmaker/*PV
+tools/maskmaker/*fits
