@@ -177,17 +177,6 @@ def determine_error(temperature, galaxy):
         # Get the reference image from memory
         data = galaxy.referenceimage[i].copy()
 
-	# Hanningsmooth the data
-#	if galaxy.name[:len("NGC891")] == "NGC891":
-#            
-#            print "Hanning smoothing"
-#	    system("rm -fr /tmp/%s*" % galaxy.name)#
-#	    pyfits.writeto("/tmp/%s.fits" % galaxy.name, temperature[i])#
-#	    system("fits in=/tmp/%s.fits out=/tmp/%s.mir op=xyin" % (galaxy.name, galaxy.name))
-#	    system("hanning in=/tmp/%s.mir out=/tmp/%s.hann.mir" % (galaxy.name, galaxy.name))
-#	    system("fits in=/tmp/%s.hann.mir out=/tmp/%s.hann.fits op=xyout" % (galaxy.name, galaxy.name))
-#	    temperature[i] = pyfits.open("/tmp/%s.hann.fits" % galaxy.name)[0].data
-
         # Mask the data if needed
         if galaxy.mask_fitting == None:
 	    print "> Error based on entire cube"
@@ -389,7 +378,7 @@ def fit_phase3(galaxy):
 
     # Fit the data using the initial functions
     result = fmin_l_bfgs_b(error_sum,  galaxy.get_free_params(), \
-                        args=(galaxy, "HALF-BFGS"), iprint=0, \
+                        args=(galaxy, "Velocity dispersion fixed, particle swarm"), iprint=0, \
                                approx_grad=True, bounds=bounds, \
                                 m=50) 
     
@@ -422,7 +411,7 @@ def fit_phase4(galaxy):
     problem = GLP(error_sum, galaxy.get_free_params(),  \
                       maxNonSuccess=10000, mutationrate=0.2,\
                       lb=lower_bound, ub=upper_bound,  maxFunEvals = 1e8,\
-                      args=(galaxy,"HALF-PSWARM"), maxIter=10000, size=len(galaxy.get_free_params()))
+                      args=(galaxy,"Velocity dispersion free, particle swarm"), maxIter=10000, size=len(galaxy.get_free_params()))
     time = 3600 * 24 * 30 # one month.. :(
     result = problem.solve(solver, maxTime=time, \
                                useStopByException = False)
