@@ -1,8 +1,19 @@
 Set 1: Simple models without warps or lags. No absorption.
-Test01 is a test of model with noise 0.1 K
-Test02 is a test of model with noise 1.0 K
-Test03 is a test of model with noise 3.0 K
-Test04 is a test of model with noise 11.0 K
+
+- Test01 is a test of model with noise 0.1 K
+- Test02 is a test of model with noise 1.0 K
+- Test03 is a test of model with noise 3.0 K
+- Test04 is a test of model with noise 11.0 K
+
+To run these, you will first have to run Galactus with the
+model files. This will generate the required input files.
+
+The first pass files are the test0*-fitting.ini files.
+
+The test0*-fitting-left* are the second pass files. 
+The test01- series also shows the boundaries and masks files.
+Since these are the same in all series, I always use them from test01.
+
 
 Set 2: Simple models without warps or lags. With absorption.
 Test05 is a test of model with noise 0.1 K
