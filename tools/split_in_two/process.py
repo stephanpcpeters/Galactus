@@ -70,13 +70,12 @@ def getleft(parameterfile):
                 obj.writeto("galaxies/%s-left-%s.fits" % (name, i), clobber=True)
                 image.append("galaxies/%s-left-%s.fits" % (name, i))
 
-
-        if galaxy.maskname != None:
+        if galaxy.maskname != "":
             obj_mask = pyfits.open(galaxy.maskname)[0]
             pyfits.writeto("galaxies/%s-masked-left.fits" % name, obj_mask.data[:, :, :r0+1], obj_mask.header, clobber=True)
             galaxy.maskname = "galaxies/%s-masked-left.fits" % name
 
-        if galaxy.boundariesname != None:
+        if galaxy.boundariesname != "":
             obj_mask = pyfits.open(galaxy.boundariesname)[0]
             pyfits.writeto("galaxies/%s-boundaries-left.fits" % name, obj_mask.data[:, :, :r0+1], obj_mask.header, clobber=True)
             galaxy.boundariesname = "galaxies/%s-boundaries-left.fits" % name
@@ -150,12 +149,12 @@ def getright(parameterfile):
                 obj.writeto("galaxies/%s-right-%s.fits" % (name, i), clobber=True)
                 image.append("galaxies/%s-right-%s.fits" % (name, i))
 
-        if galaxy.maskname != None:
+        if galaxy.maskname != "":
             obj_mask = pyfits.open(galaxy.maskname)[0]
             pyfits.writeto("galaxies/%s-masked-right.fits" % name, obj_mask.data[:, :, r0:], obj_mask.header, clobber=True)
             galaxy.maskname = "galaxies/%s-masked-right.fits" % name
 
-        if galaxy.boundariesname != None:
+        if galaxy.boundariesname != "":
             obj_mask = pyfits.open(galaxy.boundariesname)[0]
             pyfits.writeto("galaxies/%s-boundaries-right.fits" % name, obj_mask.data[:, :, r0:], obj_mask.header, clobber=True)
             galaxy.boundariesname = "galaxies/%s-boundaries-right.fits" % name
@@ -181,8 +180,9 @@ def process(parameterfile):
 
     return
 
-filenames = "ESO115-G021.ini  ESO138-G014.ini  ESO146-G014.ini  ESO274-G001.ini  IC2531.ini  IC5052.ini  IC5249.ini  NGC5907.ini UGC7321.ini".split()
+#filenames = "ESO115-G021.ini  ESO138-G014.ini  ESO146-G014.ini  ESO274-G001.ini  IC2531.ini  IC5052.ini  IC5249.ini  NGC5907.ini UGC7321.ini".split()
 
+filenames = "test01-fitting.ini  test02-fitting.ini  test03-fitting.ini  test04-fitting.ini".split()
 
 for filename in filenames:
     process("results/%s" % filename)
