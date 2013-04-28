@@ -80,6 +80,7 @@ def get_mask_from_maskedcube(galaxy):
     try:
         cube = pyfits.open(galaxy.maskname)[0].data
         mask = 1*(isnan(cube) == 0)
+        print "Succesfully loaded mask"
     except:
         print "Unable to apply mask"
         mask = None
