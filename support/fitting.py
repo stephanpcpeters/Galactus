@@ -378,7 +378,7 @@ def fit_phase3(galaxy):
 
     # Fit the data using the initial functions
     result = fmin_l_bfgs_b(error_sum,  galaxy.get_free_params(), \
-                        args=(galaxy, "Velocity dispersion fixed, particle swarm"), iprint=0, \
+                        args=(galaxy, "Velocity dispersion fixed, BFGS"), iprint=0, \
                                approx_grad=True, bounds=bounds, \
                                 m=50) 
     
@@ -459,7 +459,7 @@ def perform_fitting(galaxy):
         if galaxy.velocitydispersion_function == 3:
             galaxy, error = fit_phase3(galaxy)
         else:
-            galaxy, error = fit_phase3(galaxy)
+            galaxy, error = fit_phase4(galaxy)
             
     else:
 #	galaxy = all_to_spline(galaxy)        
