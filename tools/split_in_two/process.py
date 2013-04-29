@@ -35,9 +35,7 @@ def getleft(parameterfile):
     # Set fitting functions to fixed
     galaxy.shift_y_free     = False
     galaxy.vsys_free        = False
-    galaxy.inclination_free = False
     galaxy.shift_x_free     = False
-    galaxy.pa_free          = False
 
     # Create the r axis
     r = arange(data.shape[2]) - data.shape[2]/2 - galaxy.shift_y
@@ -112,9 +110,7 @@ def getright(parameterfile):
     # Set fitting functions to fixed
     galaxy.shift_y_free     = False
     galaxy.vsys_free        = False
-    galaxy.inclination_free = False
     galaxy.shift_x_free     = False
-    galaxy.pa_free          = False
 
     # Create the r axis
     r = arange(data.shape[2]) - data.shape[2]/2 - galaxy.shift_y
@@ -182,7 +178,8 @@ def process(parameterfile):
 
 #filenames = "ESO115-G021.ini  ESO138-G014.ini  ESO146-G014.ini  ESO274-G001.ini  IC2531.ini  IC5052.ini  IC5249.ini  NGC5907.ini UGC7321.ini".split()
 
-filenames = "test01-fitting.ini  test02-fitting.ini  test03-fitting.ini  test04-fitting.ini".split()
+#filenames = "test01-fitting.ini  test02-fitting.ini  test03-fitting.ini  test04-fitting.ini".split()
+filenames = ["UGC7321.ini"]
 
 for filename in filenames:
     process("results/%s" % filename)
