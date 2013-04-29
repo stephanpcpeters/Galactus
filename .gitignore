@@ -7,3 +7,5 @@ support/src/build/
 galactus.nja
 tools/maskmaker/*PV
 tools/maskmaker/*fits
+galaxies/*-left*
+galaxies/*-right*
