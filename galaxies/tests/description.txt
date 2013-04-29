@@ -14,6 +14,26 @@ The test0*-fitting-left* are the second pass files.
 The test01- series also shows the boundaries and masks files.
 Since these are the same in all series, I always use them from test01.
 
+----------------------------------------------------------------------
 
-Set 2: Simple models without warps or lags. With absorption.
+Set 2: Simple models without warps or lags. With absorption at 150K.
+
 Test05 is a test of model with noise 0.1 K
+Test06 is a test of model with noise 1.0 K
+Test07 is a test of model with noise 3.0 K
+Test08 is a test of model with noise 11.0 K
+
+See for a further description the data from set 1
+
+----------------------------------------------------------------------
+
+Set 3: Fit to set 2 using an optically thin model, which is wrong. 
+Just to see how wrong it will be.
+
+Test09 is a test of model with noise 0.1 K
+Test10 is a test of model with noise 1.0 K
+Test11 is a test of model with noise 3.0 K
+Test12 is a test of model with noise 11.0 K
+
+
+
