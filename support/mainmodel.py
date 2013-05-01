@@ -335,7 +335,8 @@ def model(galaxy):
     # Noise
     if not galaxy.noise is None and not galaxy.dofit:
         say("\nRandom noise", "cyan")
-        for i, noise in enumerate(galaxy.noise):
+        for i in range(len(smoothtemperatures)):
+            noise = galaxy.noise[i]
             print "> Generating noise at %.1f Kelvin" % noise
             smoothtemperatures[i] = add_noise(smoothtemperatures[i], galaxy.beam[i], noise, galaxy)
 

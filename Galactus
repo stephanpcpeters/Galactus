@@ -60,7 +60,7 @@ visible, tau, Temperatures, missing = model(galaxy)
 # Final diagnostic plot, for the fun of it
 if galaxy.requires_fitting() and do_fit:
     galaxy.phase = "final"
-    Error = plot_error(Temperatures[0], galaxy.referenceimage, galaxy, galaxy.noise)
+    Error = plot_error(Temperatures[0], galaxy.referenceimage[0], galaxy, galaxy.noise)
 else:
     galaxy.dofit = False
 
