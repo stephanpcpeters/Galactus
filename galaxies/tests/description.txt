@@ -1,4 +1,6 @@
-Set 1: Simple models without warps or lags. No absorption.
+Set 1
+Question: Up to what level is it possible to fit a simple model without
+self-absorption?
 
 - Test01 is a test of model with noise 0.1 K
 - Test02 is a test of model with noise 1.0 K
@@ -16,7 +18,9 @@ Since these are the same in all series, I always use them from test01.
 
 ----------------------------------------------------------------------
 
-Set 2: Simple models without warps or lags. With absorption at 150K.
+Set 2
+Question: Up to what level is it possible to fit a simple model with 
+self absorption?
 
 Test05 is a test of model with noise 0.1 K
 Test06 is a test of model with noise 1.0 K
@@ -27,13 +31,70 @@ See for a further description the data from set 1
 
 ----------------------------------------------------------------------
 
-Set 3: Fit to set 2 using an optically thin model, which is wrong. 
-Just to see how wrong it will be.
+Set 3
+Question: What type of deviation occurs when fitting an optically thin
+model to an optically thick one?
 
 Test09 is a test of model with noise 0.1 K
-Test10 is a test of model with noise 1.0 K
-Test11 is a test of model with noise 3.0 K
-Test12 is a test of model with noise 11.0 K
 
+---------------------------------------------------------------------
 
+Set 4
+Question: Is the system able to fit galaxies that are not fully edge-on
+Optically thin. Using an inclination of 88 degrees.
+
+Test10 is a test of model with noise 2.0 K
+
+---------------------------------------------------------------------
+
+Set 5
+Question: Is the system able to fit galaxies that are not fully edge-on
+self-absorbing. Using an inclination of 88 degrees.
+
+Test11 is a test of model with noise 2.0 K
+
+---------------------------------------------------------------------
+
+Set 6
+Question: What happens if a galaxy at 88 degrees is fitted as if it is
+at 90 degrees? Using optically thin.
+
+Test12 is a test of model with noise 2.0 K
+
+---------------------------------------------------------------------
+
+Set 7
+Question: What happens if a galaxy at 88 degrees is fitted as if it is
+at 90 degrees? Using self-absorption.
+
+---------------------------------------------------------------------
+
+Set 8
+Question: What happens if a self-absorbing system at 88 degrees is 
+fitted with an optically thin model?
+
+---------------------------------------------------------------------
+
+Set 9
+Question: Can the system succesfully model a galaxy with an edge-on warp?
+Test both optically thin and thick, inclination at 89 degrees.
+
+---------------------------------------------------------------------
+
+Set 10
+Question: Can the system succesfully model a galaxy with a face-on warp?
+Test both optically thin and thick, inclination at 89 degrees.
+
+---------------------------------------------------------------------
+
+Set 11
+Question: Can the system succesfully model a galaxy with lagging halo?
+Test both optically thin and thick, inclination at 89 degrees.
+
+---------------------------------------------------------------------
+
+Set 12
+Question: Can the system succesfully model a galaxy with lagging halo,
+and a moderately face-on warp? Test both optically thin and thick, 
+inclination at 89 degrees.
 
