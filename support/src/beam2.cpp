@@ -43,10 +43,10 @@ namespace beam2 {
 
 
     // Define
-    int xi,yi,ki,index1, index2,index3;
+    int xi, yi, ki, index1, index2, index3, a;
       
       // Iterate over the rows (y-axis)
-#pragma omg parallel for shared(temp,xmax,ymax,inptr,kernelptr) private(index1,index2,ki,yi)
+#pragma omg parallel for shared(temp,xmax,ymax,inptr,kernelptr,kmax) private(index1,ki,yi,a)
       for (xi = 0; xi < xmax; xi++){
 	  for (yi = 0; yi < ymax; yi++){
 	    
@@ -57,39 +57,35 @@ namespace beam2 {
 	    // Iterate over the kernel
 	    for (ki = 0; ki < kmax; ki++){
 	      
-	      index2 = xi * ymax + (yi - ki + kmax/2);
-	      if ((yi - ki + kmax/2) >= 0 && (yi - ki + kmax/2) < ymax){
-		temp[index1] += inptr[index2] * kernelptr[ki];
+	      a = yi - ki + kmax/2;
+
+	      if (a >= 0 && a < ymax){
+		temp[index1] += inptr[xi * ymax + a] * kernelptr[ki];
 	      }
 	    }
 
 	  }
 	}
 
-#pragma omg parallel for shared(temp,xmax,ymax,outptr,kernelptr) private(index1,index2,ki,yi)	   
+#pragma omg parallel for shared(temp,xmax,ymax,outptr,kernelptr,kmax) private(index1,ki,yi,a)	   
 	     
        for (xi = 0; xi < xmax; xi++){
 	   for (yi = 0; yi < ymax; yi++){
 	    
 	     // Index in the input cube
-	     index1 =  xi * ymax + yi;
+	     index1 = xi * ymax + yi;
 	     
 	     // Iterate over the kernel
 	     for (ki = 0; ki < kmax; ki++){
 
-	       index2 = (xi-ki+ kmax/2)* ymax + yi;
-
-	     if ((xi - ki+ kmax/2) >= 0 && (xi - ki+ kmax/2) < xmax){
-		 outptr[index1] += temp[index2] * kernelptr[ki];
+	       a = (xi - ki + kmax/2);
+	       if (a >= 0 && a < xmax){
+		 outptr[index1] += temp[a * ymax + yi] * kernelptr[ki];
 	      }
 	    }
 
 	  }
 	}
-   
-
-
-    delete[] temp;
     
     return out;
   }
