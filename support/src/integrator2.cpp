@@ -38,7 +38,6 @@ namespace integrator2 {
 			      double_vector mask)
   {
     // Pi
-
     double pi = acos(-1.0L);
 
 
@@ -49,11 +48,11 @@ namespace integrator2 {
 
 
     // Pointers
-    double* vobsptr    = v_obs.data().begin();
-    long double* tauptr     = tau.data().begin();
-    double* sigmaptr   = sigma.data().begin();
-    double* densityptr = density.data().begin();
-    double* Tspinptr   = T_spin.data().begin();
+    double* vobsptr              = v_obs.data().begin();
+    long double* tauptr          = tau.data().begin();
+    double* sigmaptr             = sigma.data().begin();
+    double* densityptr           = density.data().begin();
+    double* Tspinptr             = T_spin.data().begin();
     long double* temperaturesptr = temperatures.data().begin();
     double* maskptr    = mask.data().begin();
 
@@ -61,24 +60,47 @@ namespace integrator2 {
     float dvi_delta = 1;
     float dvimax    = ceil(v_delta / dvi_delta);
     dvi_delta       = v_delta / dvimax;
+    int index;
 
     // Precalcs
     // sigma -> 2*sigma**2
     double* sigmatwo = new double[xmax*ymax*zmax];
-#pragma omp parallel for shared(xmax,ymax,zmax,sigmaptr, sigmatwo)
-    for (int index = 0; index < (xmax * ymax * zmax); index++){
-      sigmatwo[index] = 2 * pow(sigmaptr[index],2);
+#pragma omp parallel for shared(xmax,ymax,zmax,sigmaptr, sigmatwo) private(index)
+    for (index = 0; index < (xmax * ymax * zmax); index++){
+      if sigmaptr[index] > 0 {
+	  sigmatwo[index] = 2 * pow(sigmaptr[index],2);
+	}
+      else
+	{
+	  sigmatwo[index] = 0;
+	}
     }
+
+    // Precalcs
+    // sigma -> 2*sigma**2
+    double* precalc = new double[xmax*ymax*zmax];
+    float sqrt2pi = sqrt(2*pi);
+#pragma omp parallel for shared(xmax,ymax,zmax,densityptr,precalc,sqrt2pi, Tspinptr, sigmaptr) private(index)
+    for (index = 0; index < (xmax * ymax * zmax); index++){
+      if (densityptr[index] > 0 && sigmaptr[index] > 0){
+	precalc[index] = -55.166E-20 * densityptr[index] / Tspinptr[index] / (sigmaptr[index] * sqrt2pi);
+      }
+      else
+	{
+	  precalc[index] = 0;
+	}
+    }
+
+
+
 
     // Variables used further on
     float v;
-    int index;
     double T;
     double tau1;
     double tau2;
     int pos;
     int xi, yi,vi,dvi,zi;
-    float sqrt2pi = sqrt(2*pi);
     
     // Maxiloop, engage!
 #pragma omp parallel for shared(xmax,ymax,zmax,v_delta,v_min,dvi_delta,sigmaptr,vobsptr,sigmatwo,Tspinptr,densityptr,v_n, dvimax,temperaturesptr,maskptr) private(pos,index,tau1,tau2,xi,yi,vi,dvi,v,T,zi)
@@ -108,11 +130,10 @@ namespace integrator2 {
 
 		if (maskptr[pos] == 1){
 		  // If this would actually matter (so skip zeros)
-		  if (sigmaptr[index] > 0.0 and densityptr[index] > 0.0){
+		  if (precalc[index] > 0){
 		
 		    // Calculate the absorption
-		    tau1 = -55.166E-20 * densityptr[index] / Tspinptr[index] / (sigmaptr[index] * sqrt2pi) * exp(-1 * pow(v-vobsptr[index],2) / sigmatwo[index]);
-		    tau2 = exp(tau1);
+		    tau2 = exp(precalc[index] * exp(-1 * pow(v-vobsptr[index],2) / sigmatwo[index]));
 		
 
 		    // Radiative transfer (no sub pixel thing here)
@@ -121,22 +142,15 @@ namespace integrator2 {
 		}
 	      }
 	    }
-	    
-	    // Where did this belong in the final table
-	    index = vi * xmax * ymax + xi * ymax + yi;
 
 	    // Add this step to the total
-	    temperaturesptr[index] += T * dvi_delta;
+	    temperaturesptr[pos] += T * dvi_delta;
 	    
 	  }
 	}
       }
     }
     
-    
-
-
-    delete[] sigmatwo;
 
     return temperatures;
 

@@ -316,9 +316,9 @@ def model(galaxy):
     
 
     # Here we do the integrations
-    atoms, tau, T, missing = integrate(density, v_obs, sigma , galaxy.v_cube_min, \
-                          int(galaxy.v_cube_N), galaxy.v_cube_delta,galaxy.T_spin,\
-                          cm_per_pixel, mask, galaxy)
+    atoms, T = integrate(density, v_obs, sigma , galaxy.v_cube_min, \
+                             int(galaxy.v_cube_N), galaxy.v_cube_delta,galaxy.T_spin,\
+                             cm_per_pixel, mask, galaxy)
     del v_obs, sigma, mask
 
     # Smooth the beam
@@ -350,20 +350,12 @@ def model(galaxy):
 
     # Some user output
     a = sum2(atoms)
-    b = sum2(missing)
     conversion = 8.41729E-58
     say("\nResults", color="cyan")
     print "> Total runtime", (time.time() - starttime),"seconds\n"
     print "  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy, sum2(density)*cm_per_pixel**3*conversion)
-    print "  Total: %s atoms and %e solar masses" % (a+b,(a+b)*conversion)
-    if galaxy.T_spin != -1:
-        print "  Visible: %s atoms and %e solar masses" % (a, a*conversion)
-        print "  Hidden: %s atoms and %e solar masses" % (b, b*conversion)
-        print "  Missing percentage of total: %5.3f" % (100.0*b / (a+b))
-        print "  Number of times there is more matter than visible: %5.3f " % ((a+b)/a)
+    print "  Output: %s atoms and %e solar masses" % (a,(a)*conversion)
 
-    del density,cm_per_pixel,a,b,conversion, starttime
-    
-    return atoms, tau, smoothtemperatures, missing
+    return atoms, smoothtemperatures
 
 

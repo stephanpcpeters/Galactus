@@ -55,7 +55,7 @@ if galaxy.requires_interpolated_plots():
 galaxy.print_parameters()
 
 # Run the model
-visible, tau, Temperatures, missing = model(galaxy)
+visible, Temperatures = model(galaxy)
  
 # Final diagnostic plot, for the fun of it
 if galaxy.requires_fitting() and do_fit:
@@ -69,16 +69,10 @@ for T in Temperatures:
     T[isnan(T)] = 0
 
 # Save output cubes if desired
-if galaxy.output_cube_missing:
-    save_atoms(missing, galaxy,"missing")
 if galaxy.output_cube_visible:
     save_atoms(visible, galaxy,"visible")
-if galaxy.output_cube_total:
-    save_atoms(visible + missing, galaxy,"total")
 if galaxy.output_cube_intensity:
     save_intensities(Temperatures[0], galaxy)
-if galaxy.output_cube_opacity:
-    save_opacity(tau, galaxy)
 
 # If desired, plot the integrated profile
 if galaxy.output_integratedprofile:

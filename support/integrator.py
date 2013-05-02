@@ -13,11 +13,7 @@ def _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, gal
     sigma = abs(sigma) * sqrt(2.0)
 
     # Results folders
-    starttime = time.time()
-    tau          = None
-    total_atoms  = zeros((galaxy.v_cube_N, density.shape[0], density.shape[1]), \
-                             dtype=float128)
-    temperatures = None
+    total_atoms  = zeros((galaxy.v_cube_N, density.shape[0], density.shape[1]), dtype=float128)
 
     # Total mass
     starttime = time.time()
@@ -32,11 +28,9 @@ def _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, gal
     
     # Visible mass and missing mass
     total_atoms   = total_atoms * cm_per_pixel**2
-    visible_atoms = total_atoms
-    missing_atoms = zeros(visible_atoms.shape)
-    temperatures = visible_atoms / (1.8127107276220861e+18 * cm_per_pixel**2) / galaxy.v_cube_delta
+    temperatures = total_atoms / (1.8127107276220861e+18 * cm_per_pixel**2) / galaxy.v_cube_delta
 
-    return visible_atoms, tau, temperatures, missing_atoms
+    return total_atoms, temperatures
 
 
 def _integrate_withabsorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy):
@@ -45,7 +39,6 @@ def _integrate_withabsorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy)
     # Results folders
     starttime = time.time()
     tau          = zeros((galaxy.v_cube_N, density.shape[0], density.shape[1]), dtype=float128)
-    total_atoms  = zeros((galaxy.v_cube_N, density.shape[0], density.shape[1]), dtype=float128)
     temperatures = zeros((galaxy.v_cube_N, density.shape[0], density.shape[1]), dtype=float128)
  
 
@@ -59,24 +52,12 @@ def _integrate_withabsorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy)
     print "  %.2f seconds" % (time.time() - starttime)
 
 
-    # Total mass
-    starttime = time.time()
-    print "> Calculating total mass"
-    integrator2.integrate_noabsorption(density, v_obs,abs(sigma)*sqrt(2.0), galaxy.v_cube_min, \
-                                       galaxy.v_cube_N, galaxy.v_cube_delta, cm_per_pixel/galaxy.accuracy,\
-                                           total_atoms, mask)
-    print "  %.2f seconds" % (time.time() - starttime)
-   
-
-
     # Visible mass and missing mass
-    total_atoms   = total_atoms * cm_per_pixel**2
     visible_atoms = temperatures * 1.8127107276220861e+18 * cm_per_pixel**2
-    missing_atoms = total_atoms - visible_atoms.reshape(total_atoms.shape)
     temperatures  = temperatures / galaxy.v_cube_delta
 
 
-    return visible_atoms, tau, temperatures , missing_atoms
+    return visible_atoms, temperatures
 
 
 

@@ -257,9 +257,7 @@ def error_array(free_params, *args):
     galaxy.set_free_params(free_params)
       
     # Run the model
-    atoms, tau, temperature, missing = mainmodel.model(galaxy)
-    del tau, missing
-    
+    atoms, temperature = mainmodel.model(galaxy)    
     
     # Calculate the error    
     error = determine_error(temperature, galaxy)
