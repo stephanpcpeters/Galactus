@@ -67,7 +67,7 @@ namespace integrator2 {
     double* sigmatwo = new double[xmax*ymax*zmax];
 #pragma omp parallel for shared(xmax,ymax,zmax,sigmaptr, sigmatwo) private(index)
     for (index = 0; index < (xmax * ymax * zmax); index++){
-      if sigmaptr[index] > 0 {
+      if (sigmaptr[index] > 0) {
 	  sigmatwo[index] = 2 * pow(sigmaptr[index],2);
 	}
       else
