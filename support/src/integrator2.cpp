@@ -68,7 +68,7 @@ namespace integrator2 {
 #pragma omp parallel for shared(xmax,ymax,zmax,sigmaptr, sigmatwo) private(index)
     for (index = 0; index < (xmax * ymax * zmax); index++){
       if (sigmaptr[index] > 0) {
-	  sigmatwo[index] = 2 * pow(sigmaptr[index],2);
+	  sigmatwo[index] = 2 * sigmaptr[index] * sigmaptr[index];
 	}
       else
 	{
@@ -76,14 +76,14 @@ namespace integrator2 {
 	}
     }
 
+
     // Precalcs
     // sigma -> 2*sigma**2
     double* precalc = new double[xmax*ymax*zmax];
-    float sqrt2pi = sqrt(2*pi);
-#pragma omp parallel for shared(xmax,ymax,zmax,densityptr,precalc,sqrt2pi, Tspinptr, sigmaptr) private(index)
+#pragma omp parallel for shared(xmax,ymax,zmax,densityptr,precalc, Tspinptr, sigmaptr) private(index)
     for (index = 0; index < (xmax * ymax * zmax); index++){
-      if (densityptr[index] > 0 && sigmaptr[index] > 0){
-	precalc[index] = -55.166E-20 * densityptr[index] / Tspinptr[index] / (sigmaptr[index] * sqrt2pi);
+      if ((densityptr[index]) > 0 && (sigmaptr[index] > 0)){
+	precalc[index] = -2.190e-19 * densityptr[index] / Tspinptr[index] / (sigmaptr[index]);
       }
       else
 	{
@@ -101,13 +101,12 @@ namespace integrator2 {
     double tau2;
     int pos;
     int xi, yi,vi,dvi,zi;
-    
+
     // Maxiloop, engage!
 #pragma omp parallel for shared(xmax,ymax,zmax,v_delta,v_min,dvi_delta,sigmaptr,vobsptr,sigmatwo,Tspinptr,densityptr,v_n, dvimax,temperaturesptr,maskptr) private(pos,index,tau1,tau2,xi,yi,vi,dvi,v,T,zi)
     for (xi = 0; xi < xmax; xi++){
       for (yi = 0; yi < ymax; yi++){
 	for (vi = 0; vi < v_n; vi++){
-
 
 	  // Buffer
 	  T = 0;
@@ -127,19 +126,18 @@ namespace integrator2 {
 
 		// Index
 		index = xi * ymax * zmax + yi * zmax + zi;
-
-		if (maskptr[pos] == 1){
-		  // If this would actually matter (so skip zeros)
-		  if (precalc[index] > 0){
 		
-		    // Calculate the absorption
-		    tau2 = exp(precalc[index] * exp(-1 * pow(v-vobsptr[index],2) / sigmatwo[index]));
+		// If this would actually matter (so skip zeros)
+		if (precalc[index] != 0.0){
+		
+		  // Calculate the absorption
+		  tau2 = exp(precalc[index] * exp(-1 * pow(v-vobsptr[index],2) / sigmatwo[index]));
 		
 
-		    // Radiative transfer (no sub pixel thing here)
-		    T = tau2 * T + Tspinptr[index] * (1 - tau2);
-		  }
+		  // Radiative transfer (no sub pixel thing here)
+		  T = tau2 * T + Tspinptr[index] * (1 - tau2);
 		}
+		
 	      }
 	    }
 
@@ -151,6 +149,7 @@ namespace integrator2 {
       }
     }
     
+
 
     return temperatures;
 

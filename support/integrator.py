@@ -51,7 +51,6 @@ def _integrate_withabsorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy)
                                   galaxy.T_spin * ones(density.shape), tau, temperatures, mask)
     print "  %.2f seconds" % (time.time() - starttime)
 
-
     # Visible mass and missing mass
     visible_atoms = temperatures * 1.8127107276220861e+18 * cm_per_pixel**2
     temperatures  = temperatures / galaxy.v_cube_delta
