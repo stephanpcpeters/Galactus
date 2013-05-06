@@ -280,8 +280,6 @@ def model(galaxy):
     del r, z0, z
 
 
-
-
     # Convert back to float64 (C++ seems to have problems with 128)
     if galaxy.mask_ZYX == None:
         density = array(density, dtype=float64)
