@@ -103,8 +103,8 @@ def plot_error_PV(data, temperature, galaxy):
     
     if galaxy.rotationcurve_function == 4 and galaxy.PA_free < 190 and galaxy.PA_free > 170:
 
-        xii = array(list(array(galaxy.rotationcurve_fixed)*galaxy.cell) + list(-array(galaxy.rotationcurve_fixed)*galaxy.cell))
-        yii = array(list(galaxy.v_sys + array(galaxy.rotationcurve_free)) + list(galaxy.v_sys - array(galaxy.rotationcurve_free)))
+        xii = array(list(array(galaxy.rotationcurve_x)*galaxy.cell) + list(-array(galaxy.rotationcurve_x)*galaxy.cell))
+        yii = array(list(galaxy.v_sys + array(galaxy.rotationcurve_y)) + list(galaxy.v_sys - array(galaxy.rotationcurve_y)))
 
         x0 = min([axis_x[-1], axis_x[0]])
         x1 = max([axis_x[-1], axis_x[0]])
@@ -122,8 +122,8 @@ def plot_error_PV(data, temperature, galaxy):
         pylab.axis(extent)
 
     elif galaxy.rotationcurve_function == 4 and galaxy.PA_free < 10 and galaxy.PA_free > -10:
-        pylab.plot(-array(galaxy.rotationcurve_fixed)*galaxy.cell, galaxy.v_sys + array(galaxy.rotationcurve_free), "x", color="white")
-        pylab.plot(array(galaxy.rotationcurve_fixed)*galaxy.cell, galaxy.v_sys - array(galaxy.rotationcurve_free), "x", color="white")
+        pylab.plot(-array(galaxy.rotationcurve_x)*galaxy.cell, galaxy.v_sys + array(galaxy.rotationcurve_y), "x", color="white")
+        pylab.plot(array(galaxy.rotationcurve_x)*galaxy.cell, galaxy.v_sys - array(galaxy.rotationcurve_y), "x", color="white")
 
     # PV diagram of the model
     ax2 = fig.add_axes([0.07, 0.66, 0.95, 0.3])

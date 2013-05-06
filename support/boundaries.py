@@ -56,8 +56,8 @@ def get_bounds(galaxy):
         upper = upper + [15]
 
     if galaxy.velocitydispersion_function == 4:
-        upper   = upper + list(ones(len(galaxy.velocitydispersion_free)) * 13)
-        lower   = lower + list(ones(len(galaxy.velocitydispersion_free)) * \
+        upper   = upper + list(ones(len(galaxy.velocitydispersion_y)) * 13)
+        lower   = lower + list(ones(len(galaxy.velocitydispersion_y)) * \
                                    galaxy.v_cube_delta * 1.1)
 
     if galaxy.flaring_function == 2:
@@ -65,17 +65,17 @@ def get_bounds(galaxy):
         upper = upper + [5, 1, 1]
 
     if galaxy.flaring_function == 4:
-        upper   = upper + list(ones(len(galaxy.flaring_free)) * \
-                                   galaxy.height / 2)
-        lower   = lower + list(ones(len(galaxy.flaring_free)) * 0.8)
+        upper   = upper + list(ones(len(galaxy.flaring_y)) * \
+                                   galaxy.height / 4)
+        lower   = lower + list(ones(len(galaxy.flaring_y)) * 0.8)
 
     if galaxy.surfacedensity_function == 2:
         lower = lower + [0.1, -1, -1]
         upper = upper + [100, 1, 1]
 
     if galaxy.surfacedensity_function == 4:
-        upper   = upper + list(ones(len(galaxy.surfacedensity_free)) * 100)
-        lower   = lower + list(zeros(len(galaxy.surfacedensity_free)))
+        upper   = upper + list(ones(len(galaxy.surfacedensity_y)) * 100)
+        lower   = lower + list(zeros(len(galaxy.surfacedensity_y)))
 
     if galaxy.halolag_function == 2:
         upper = upper + [5]
@@ -152,10 +152,10 @@ def get_bounds_rotationcurve(galaxy):
 
 
     # Get the axis from the rotation curve we want to fit
-    if galaxy.rotationcurve_fixed[0] > 0:
-        testset = [0] + list(galaxy.rotationcurve_fixed)
+    if galaxy.rotationcurve_x[0] > 0:
+        testset = [0] + list(galaxy.rotationcurve_x)
     else:
-        testset = galaxy.rotationcurve_fixed[0]
+        testset = galaxy.rotationcurve_x
 
     
 

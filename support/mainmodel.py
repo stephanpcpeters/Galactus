@@ -242,8 +242,10 @@ def get_warp(galaxy, r, theta, z, verbose=True):
 
     return z
 
-def model(galaxy):
-    """Modeling run, based on supplied Galaxy file"""
+def model(galaxy, factor=1.0):
+    """Modeling run, based on supplied Galaxy file.
+
+    Factor can be used to increase the density by some factor"""
    
     # Required value further on
     cm_per_pixel = 1000 * galaxy.distance * 4.8481368111E-6 * \
@@ -302,6 +304,10 @@ def model(galaxy):
     
         del mask, sigmaT, v_obsT, densityT
     
+    # Deal with the factor
+    if factor != 1.0:
+        print "> Multiplying density by %.2f\n" % factor
+        density *= factor
     
     say("Integrating", color="cyan")
     # Check if there is a VYX mask
