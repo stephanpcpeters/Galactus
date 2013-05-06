@@ -795,6 +795,7 @@ class Galaxy:
         self.mask_VYX = None
         self.mask_ZYX = None
         self.padding = 15
+        self.dofit = False
 
         self.mask_boundaries = None
         
