@@ -27,26 +27,26 @@ class Galaxy:
         
         # Rotation curve
         self.comparison_rotationcurve_function     = eval(config.get("physical","rotationcurve_function"))
-        self.comparison_rotationcurve_free         = eval(config.get("physical","rotationcurve_free"))
-        self.comparison_rotationcurve_fixed        = eval(config.get("physical","rotationcurve_fixed"))
+        self.comparison_rotationcurve_y            = eval(config.get("physical","rotationcurve_y"))
+        self.comparison_rotationcurve_x            = eval(config.get("physical","rotationcurve_x"))
 
 
         # Velocity dispersion
         self.comparison_velocitydispersion_function     = eval(config.get("physical","velocitydispersion_function"))
-        self.comparison_velocitydispersion_free         = eval(config.get("physical","velocitydispersion_free"))
-        self.comparison_velocitydispersion_fixed        = eval(config.get("physical","velocitydispersion_fixed"))
+        self.comparison_velocitydispersion_y         = eval(config.get("physical","velocitydispersion_y"))
+        self.comparison_velocitydispersion_x        = eval(config.get("physical","velocitydispersion_x"))
 
 
         # Central density
         self.comparison_surfacedensity_function     = eval(config.get("physical","surfacedensity_function"))
-        self.comparison_surfacedensity_free         = eval(config.get("physical","surfacedensity_free"))
-        self.comparison_surfacedensity_fixed        = eval(config.get("physical","surfacedensity_fixed"))
+        self.comparison_surfacedensity_y         = eval(config.get("physical","surfacedensity_y"))
+        self.comparison_surfacedensity_x        = eval(config.get("physical","surfacedensity_x"))
 
 
         # Flaring
         self.comparison_flaring_function     = eval(config.get("physical","flaring_function"))
-        self.comparison_flaring_free         = eval(config.get("physical","flaring_free"))
-        self.comparison_flaring_fixed        = eval(config.get("physical","flaring_fixed"))
+        self.comparison_flaring_y         = eval(config.get("physical","flaring_y"))
+        self.comparison_flaring_x        = eval(config.get("physical","flaring_x"))
 
         return
 
@@ -226,20 +226,20 @@ class Galaxy:
 
 
         print "rotationcurve_function     ",self.rotationcurve_function
-        print "rotationcurve_free         ",self.rotationcurve_free
-        print "rotationcurve_fixed        ",self.rotationcurve_fixed
+        print "rotationcurve_y         ",self.rotationcurve_y
+        print "rotationcurve_x        ",self.rotationcurve_x
 
         print "flaring_function           ",self.flaring_function
-        print "flaring_free               ",self.flaring_free
-        print "flaring_fixed              ",self.flaring_fixed
+        print "flaring_y               ",self.flaring_y
+        print "flaring_x              ",self.flaring_x
 
         print "surfacedensity_function    ",self.surfacedensity_function
-        print "surfacedensity_free        ",self.surfacedensity_free
-        print "surfacedensity_fixed       ",self.surfacedensity_fixed
+        print "surfacedensity_y        ",self.surfacedensity_y
+        print "surfacedensity_x       ",self.surfacedensity_x
 
         print "velocitydispersion_function",self.velocitydispersion_function
-        print "velocitydispersion_free    ",self.velocitydispersion_free
-        print "velocitydispersion_fixed   ",self.velocitydispersion_fixed
+        print "velocitydispersion_y    ",self.velocitydispersion_y
+        print "velocitydispersion_x   ",self.velocitydispersion_x
 
 
         print "inclination_function       ",self.inclination_function
@@ -273,8 +273,8 @@ class Galaxy:
 
         test = self.inclination_free or self.shift_x_free or self.shift_y_free or self.PA_free or self.v_sys_free or \
                self.distance_free or self.T_spin_free or self.dispersiontensor_free or \
-               (len(self.velocitydispersion_free) > 0) or (len(self.rotationcurve_free) > 0) or \
-               (len(self.flaring_free) > 0) or (len(self.surfacedensity_free) > 0) 
+               self.velocitydispersion_function in [2,4] or self.rotationcurve_function in [2,4] or\
+               self.flaring_function in [2,4] or self.surfacedensity_function in [2,4]
 
         return test > 0
 
@@ -292,14 +292,12 @@ class Galaxy:
 
         # Reverse the list. Required otherwise we'd start filling in from the back
         parameters.reverse()
-
-
+        
         if self.shift_x_free:
             self.shift_x = parameters.pop()
       
         if self.shift_y_free:
             self.shift_y = parameters.pop()
-              
               
         if self.v_sys_free:
             self.v_sys = parameters.pop()
@@ -307,22 +305,21 @@ class Galaxy:
         if self.distance_free:
             self.distance = parameters.pop()
       
+        if self.rotationcurve_function in [2,4]:
+            for i in range(len(self.rotationcurve_y)):
+                self.rotationcurve_y[i] = parameters.pop()
 
-        if len(self.rotationcurve_free) > 0:
-            for i in range(len(self.rotationcurve_free)):
-                self.rotationcurve_free[i] = parameters.pop()
+        if self.velocitydispersion_function in [2,4]:
+            for i in range(len(self.velocitydispersion_y)):
+                self.velocitydispersion_y[i] = parameters.pop()
 
-        if len(self.velocitydispersion_free) > 0:
-            for i in range(len(self.velocitydispersion_free)):
-                self.velocitydispersion_free[i] = parameters.pop()
+        if self.flaring_function in [2,4]:
+            for i in range(len(self.flaring_y)):
+                self.flaring_y[i] = parameters.pop()
 
-        if len(self.flaring_free) > 0:
-            for i in range(len(self.flaring_free)):
-                self.flaring_free[i] = parameters.pop()
-
-        if len(self.surfacedensity_free) > 0:
-            for i in range(len(self.surfacedensity_free)):
-                self.surfacedensity_free[i] = parameters.pop()
+        if self.surfacedensity_function in [2,4]:
+            for i in range(len(self.surfacedensity_y)):
+                self.surfacedensity_y[i] = parameters.pop()
         
         if self.dispersiontensor_free:
             for i in range(3):
@@ -342,6 +339,9 @@ class Galaxy:
 
             for i in range(len(self.warp_z)):
                 self.warp_z[i] = parameters.pop()
+
+            for i in range(len(self.warp_r)):
+                self.warp_r[i] = parameters.pop()
 
         return
 
@@ -364,18 +364,17 @@ class Galaxy:
         if self.distance_free:
             builder.append(self.distance)
 
+        if self.rotationcurve_function in [2,4]:
+            builder = builder + self.rotationcurve_y
 
-        if len(self.rotationcurve_free) > 0:
-            builder = builder + self.rotationcurve_free
+        if self.velocitydispersion_function in [2,4]:
+            builder = builder + self.velocitydispersion_y
 
-        if len(self.velocitydispersion_free) > 0:
-            builder = builder + self.velocitydispersion_free
+        if self.flaring_function in [2,4]:
+            builder = builder + self.flaring_y
 
-        if len(self.flaring_free) > 0:
-            builder = builder + self.flaring_free
-
-        if len(self.surfacedensity_free) > 0:
-            builder = builder + self.surfacedensity_free
+        if self.surfacedensity_function in [2,4]:
+            builder = builder + self.surfacedensity_y
 
         if self.dispersiontensor_free:
             builder = builder + self.dispersiontensor
@@ -392,11 +391,13 @@ class Galaxy:
         if self.warp_function == 4:
             builder.append(self.warp_theta)
             builder = builder + self.warp_z
+            builder = builder + self.warp_r
 
         if self.warp_function == 2:
             assert len(self.warp_z) == 2, "warp_z should have a length of 2 variables in warp_function=2" 
             builder.append(self.warp_theta)
             builder = builder + self.warp_z
+            builder = builder + self.warp_r
 
         return builder
 
@@ -474,24 +475,24 @@ class Galaxy:
 
 
         config.set('physical','rotationcurve_function', "%s" % self.rotationcurve_function)
-        config.set('physical','rotationcurve_free', "%s" % repr(self.rotationcurve_free))
-        config.set('physical','rotationcurve_fixed',"%s" % repr(self.rotationcurve_fixed))
+        config.set('physical','rotationcurve_y', "%s" % repr(self.rotationcurve_y))
+        config.set('physical','rotationcurve_x',"%s" % repr(self.rotationcurve_x))
                 
         config.set('physical','velocitydispersion_function', "%s" % self.velocitydispersion_function)
-        config.set('physical','velocitydispersion_free', "%s" % repr(self.velocitydispersion_free))
-        config.set('physical','velocitydispersion_fixed',"%s" % repr(self.velocitydispersion_fixed))
+        config.set('physical','velocitydispersion_y', "%s" % repr(self.velocitydispersion_y))
+        config.set('physical','velocitydispersion_x',"%s" % repr(self.velocitydispersion_x))
 
         config.set('physical','flaring_function', "%s" % self.flaring_function)
-        config.set('physical','flaring_free', "%s" % repr(self.flaring_free))
-        config.set('physical','flaring_fixed',"%s" % repr(self.flaring_fixed))
+        config.set('physical','flaring_y', "%s" % repr(self.flaring_y))
+        config.set('physical','flaring_x',"%s" % repr(self.flaring_x))
 
         config.set('physical','halolag_function', "%s" % self.flaring_function)
-        config.set('physical','halolag_free', "%s" % repr(self.flaring_free))
-        config.set('physical','halolag_fixed',"%s" % repr(self.flaring_fixed))
+        config.set('physical','halolag_free', "%s" % repr(self.flaring_y))
+        config.set('physical','halolag_fixed',"%s" % repr(self.flaring_x))
 
         config.set('physical','surfacedensity_function', "%s" % self.surfacedensity_function)
-        config.set('physical','surfacedensity_free', "%s" % repr(self.surfacedensity_free))
-        config.set('physical','surfacedensity_fixed',"%s" % repr(self.surfacedensity_fixed))
+        config.set('physical','surfacedensity_y', "%s" % repr(self.surfacedensity_y))
+        config.set('physical','surfacedensity_x',"%s" % repr(self.surfacedensity_x))
    
 
         config.set('physical','PA_function', "%s" % self.PA_function)
@@ -503,6 +504,7 @@ class Galaxy:
         config.set('physical','warp_theta',       "%s" % repr(self.warp_theta))
         config.set('physical','warp_theta_bounds',"%s" % repr(self.warp_theta_bounds))
         config.set('physical','warp_r',           "%s" % repr(self.warp_r))
+        config.set('physical','warp_r_bounds',    "%s" % repr(self.warp_r_bounds))
         config.set('physical','warp_z',           "%s" % repr(self.warp_z))
         config.set('physical','warp_z_bounds',    "%s" % repr(self.warp_z_bounds))
 
@@ -615,26 +617,26 @@ class Galaxy:
             
             # Rotation curve
             self.comparison_rotationcurve_function_raw = None
-            self.comparison_rotationcurve_free         = None
-            self.comparison_rotationcurve_fixed        = None
+            self.comparison_rotationcurve_y         = None
+            self.comparison_rotationcurve_x        = None
 
 
             # Velocity dispersion
             self.comparison_velocitydispersion_function_raw = None
-            self.comparison_velocitydispersion_free         = None
-            self.comparison_velocitydispersion_fixed        = None 
+            self.comparison_velocitydispersion_y         = None
+            self.comparison_velocitydispersion_x        = None 
 
 
             # Central density
             self.comparison_surfacedensity_function_raw = None
-            self.comparison_surfacedensity_free         = None
-            self.comparison_surfacedensity_fixed        = None
+            self.comparison_surfacedensity_y         = None
+            self.comparison_surfacedensity_x        = None
 
 
             # Flaring
             self.comparison_flaring_function_raw = None
-            self.comparison_flaring_free         = None
-            self.comparison_flaring_fixed        = None
+            self.comparison_flaring_y         = None
+            self.comparison_flaring_x        = None
             
         # Parse the rest of the parameters
 
@@ -669,26 +671,26 @@ class Galaxy:
         
         # Rotation curve
         self.rotationcurve_function = eval(config.get("physical","rotationcurve_function"))
-        self.rotationcurve_free     = eval(config.get("physical","rotationcurve_free"))
-        self.rotationcurve_fixed    = eval(config.get("physical","rotationcurve_fixed"))
+        self.rotationcurve_y     = eval(config.get("physical","rotationcurve_y"))
+        self.rotationcurve_x    = eval(config.get("physical","rotationcurve_x"))
 
 
         # Rotation curve
         self.velocitydispersion_function = eval(config.get("physical","velocitydispersion_function"))
-        self.velocitydispersion_free     = eval(config.get("physical","velocitydispersion_free"))
-        self.velocitydispersion_fixed    = eval(config.get("physical","velocitydispersion_fixed"))
+        self.velocitydispersion_y     = eval(config.get("physical","velocitydispersion_y"))
+        self.velocitydispersion_x    = eval(config.get("physical","velocitydispersion_x"))
 
 
         # Rotation curve
         self.surfacedensity_function = eval(config.get("physical","surfacedensity_function"))
-        self.surfacedensity_free     = eval(config.get("physical","surfacedensity_free"))
-        self.surfacedensity_fixed    = eval(config.get("physical","surfacedensity_fixed"))
+        self.surfacedensity_y     = eval(config.get("physical","surfacedensity_y"))
+        self.surfacedensity_x    = eval(config.get("physical","surfacedensity_x"))
 
 
         # Rotation curve
         self.flaring_function = eval(config.get("physical","flaring_function"))
-        self.flaring_free     = eval(config.get("physical","flaring_free"))
-        self.flaring_fixed    = eval(config.get("physical","flaring_fixed"))
+        self.flaring_y     = eval(config.get("physical","flaring_y"))
+        self.flaring_x    = eval(config.get("physical","flaring_x"))
 
         # Inclination
         self.inclination_function = eval(config.get("physical","inclination_function"))
@@ -709,6 +711,7 @@ class Galaxy:
         self.warp_r            = eval(config.get("physical","warp_r"))
         self.warp_z            = eval(config.get("physical","warp_z"))
         self.warp_z_bounds     = eval(config.get("physical","warp_z_bounds"))
+        self.warp_r_bounds     = eval(config.get("physical","warp_r_bounds"))
 
 
         # Rotation curve

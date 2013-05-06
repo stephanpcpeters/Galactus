@@ -90,8 +90,8 @@ def get_bounds(galaxy):
         lower   = lower + [galaxy.inclination_bounds[0]]
 
     if galaxy.warp_function == 4:
-        upper = upper + [galaxy.warp_theta_bounds[1]] + [i[1] for i in galaxy.warp_z_bounds]
-        lower = lower + [galaxy.warp_theta_bounds[0]] + [i[0] for i in galaxy.warp_z_bounds]
+        upper = upper + [galaxy.warp_theta_bounds[1]] + [i[1] for i in galaxy.warp_z_bounds] + [i[1] for i in galaxy.warp_r_bounds]
+        lower = lower + [galaxy.warp_theta_bounds[0]] + [i[0] for i in galaxy.warp_z_bounds] + [i[0] for i in galaxy.warp_r_bounds]
 
     if galaxy.warp_function == 2:
         assert len(galaxy.warp_z_bounds) == 2, "warp_z_bounds is longer than the expected 2!"

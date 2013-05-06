@@ -455,7 +455,7 @@ def perform_fitting(galaxy):
 
         # Phase 3 or 4
         if galaxy.velocitydispersion_function == 3:
-            galaxy, error = fit_phase3(galaxy)
+            galaxy, error = fit_phase4(galaxy)
         else:
             galaxy, error = fit_phase4(galaxy)
             

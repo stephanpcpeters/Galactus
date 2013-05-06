@@ -169,8 +169,7 @@ def plot_radius_warp(galaxy):
 
     # Extract the rotation curve
     x = arange(0, get_maxr(galaxy), 0.1)
-    z = array([0 for i in range(len(x))])
-    y = functions.warp(galaxy, x, z)
+    y = functions.warp(galaxy, x, pi / 2)
 
     # Scaling
     arcsec = galaxy.cell               
@@ -236,10 +235,8 @@ def plot_radius_rotationcurve(galaxy):
     ax1.set_ylabel("km/s")
     ax1.set_xlabel("arcsec")
 
-    if galaxy.rotationcurve_function == 4:
-        ax1.plot(arcsec*array(galaxy.rotationcurve_fixed),galaxy.rotationcurve_free)
-    elif galaxy.rotationcurve_function == 3:
-        ax1.plot(arcsec*array(galaxy.rotationcurve_fixed[0]),galaxy.rotationcurve_fixed[1])
+    if galaxy.rotationcurve_function in [3,4]:
+        ax1.plot(arcsec*array(galaxy.rotationcurve_x),galaxy.rotationcurve_y)
 
 
     # kpc / km/s
@@ -290,10 +287,6 @@ def plot_radius_PA(galaxy):
     ax1.set_ylabel("degrees")
     ax1.set_xlabel("arcsec")
 
-    if galaxy.rotationcurve_function == 4:
-        ax1.plot(arcsec*array(galaxy.rotationcurve_fixed),galaxy.rotationcurve_free)
-    elif galaxy.rotationcurve_function == 3:
-        ax1.plot(arcsec*array(galaxy.rotationcurve_fixed[0]),galaxy.rotationcurve_fixed[1])
 
 
     # kpc / km/s
@@ -314,58 +307,6 @@ def plot_radius_PA(galaxy):
     pylab.close('all')
     return
 
-def plot_radius_inclination(galaxy):
-
-    # Extract the rotation curve
-    x = arange(0, get_maxr(galaxy), 0.1)
-    y = functions.inclination(galaxy, x)
-
-
-    # Check if there is a comparison rotation curve
-    #if galaxy.comparison != False:
-    #    exec(eval(galaxy.comparison_rotationcurve_function_raw))
-    #    y_comparison = rotationcurve_function(x, galaxy.comparison_rotationcurve_free, galaxy.comparison_rotationcurve_fixed, galaxy.width/2.)
-
-
-    # Scaling
-    arcsec = galaxy.cell               
-    kpc    = 1000 * galaxy.distance * 4.8481368111E-6 * 3.0856776e+21 * galaxy.cell * 3.24077649E-22
-
-    # Initiate the figure
-    fig = pylab.figure()
-    pylab.clf()
-
-
-    # arcsec / km/s
-    ax1 = fig.add_subplot(111)
-    ax1.plot(x*arcsec,y,label="fit")
-    if galaxy.comparison != False:
-        ax1.plot(x*arcsec,y_comparison,label="reference")
-    ax1.set_ylabel("degrees")
-    ax1.set_xlabel("arcsec")
-
-    if galaxy.rotationcurve_function == 4:
-        ax1.plot(arcsec*array(galaxy.rotationcurve_fixed),galaxy.rotationcurve_free)
-    elif galaxy.rotationcurve_function == 3:
-        ax1.plot(arcsec*array(galaxy.rotationcurve_fixed[0]),galaxy.rotationcurve_fixed[1])
-
-
-    # kpc / km/s
-    ax2 = fig.add_subplot(111, sharey=ax1)
-    ax2.plot(x*kpc, y,label="fit")
-    if galaxy.comparison != False:
-        ax2.plot(x*kpc,y_comparison,label="reference")
-        pylab.legend(loc=4)
-    ax2.set_xlabel("kpc")
-    ax2.xaxis.set_label_position("top")
-    ax2.xaxis.tick_top()
-
-
-    pylab.savefig("results/%s-inclination.png" % galaxy.name)
-    #pylab.savefig("results/%s-rotationcurve.eps" % galaxy.name)
-    #pylab.savefig("results/%s-rotationcurve.pdf" % galaxy.name)
-    pylab.close('all')
-    return
 
 
 
@@ -402,10 +343,8 @@ def plot_radius_surfacedensity(galaxy):
     ax1.set_ylabel(r"$10^{20}$ atoms / cm$^2$")
     ax1.set_xlabel("arcsec")
 
-    if galaxy.surfacedensity_function == 4:
-        ax1.plot(arcsec*array(galaxy.surfacedensity_fixed),galaxy.surfacedensity_free, "x", color="red")
-    elif galaxy.surfacedensity_function == 3:
-        ax1.plot(arcsec*array(galaxy.surfacedensity_fixed[0]),galaxy.surfacedensity_fixed[1], "x", color="red")
+    if galaxy.surfacedensity_function in [3,4]:
+        ax1.plot(arcsec*array(galaxy.surfacedensity_x),galaxy.surfacedensity_y, "x", color="red")
 
     ax2 = fig.add_subplot(111, sharey=ax1)
     ax2.plot(x*kpc, y/1e20,label="model")
@@ -462,10 +401,8 @@ def plot_radius_flaring(galaxy):
     ax1 = fig.add_subplot(111)
     ax1.plot(x*arcsec,y*arcsec,label="Model")
 
-    if galaxy.flaring_function == 4:
-        ax1.plot(arcsec*array(galaxy.flaring_fixed),arcsec*array(galaxy.flaring_free), "x", color="red")
-    elif galaxy.flaring_function == 3:
-        ax1.plot(arcsec*array(galaxy.flaring_fixed[0]),arcsec*array(galaxy.flaring_fixed[1]), "x", color="red")
+    if galaxy.flaring_function in [3,4]:
+        ax1.plot(arcsec*array(galaxy.flaring_x),arcsec*array(galaxy.flaring_y), "x", color="red")
 
     if galaxy.comparison != False:
         ax1.plot(x*arcsec,y_comparison*arcsec,label="Reference")
@@ -535,10 +472,8 @@ def plot_radius_velocitydispersion(galaxy):
     ax1.set_ylabel("km/s")
     ax1.set_xlabel("arcsec")
     
-    if galaxy.velocitydispersion_function == 4:
-        ax1.plot(arcsec*array(galaxy.velocitydispersion_fixed),galaxy.velocitydispersion_free, "x", color="red")
-    elif galaxy.velocitydispersion_function == 3:
-        ax1.plot(arcsec*array(galaxy.velocitydispersion_fixed[0]),galaxy.velocitydispersion_fixed[1], "x", color="red")
+    if galaxy.velocitydispersion_function in [3,4]:
+        ax1.plot(arcsec*array(galaxy.velocitydispersion_x),galaxy.velocitydispersion_y, "x", color="red")
 
 
     ax2 = fig.add_subplot(111, sharey=ax1)
