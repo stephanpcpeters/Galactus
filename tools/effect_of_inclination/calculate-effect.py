@@ -51,8 +51,8 @@ def process(filename):
     pylab.axis([x0,x1,0,y1])
     pylab.xlabel("Inclination")
     pylab.ylabel("Visible mass (M$_\odot$)")
-    pylab.savefig("results/effect-of-inclination-%s.png" % factor)
-    pylab.savefig("results/effect-of-inclination-%s.pdf" % factor)
+    pylab.savefig("results/effect-of-inclination.png" )
+    pylab.savefig("results/effect-of-inclination.pdf" )
     pylab.close('all')
     return
 
@@ -60,4 +60,4 @@ def process(filename):
 
 if __name__ == "__main__":
     
-    process("galaxies/NGC3198.ini", 1.00)
+    process("galaxies/NGC3198.ini")
