@@ -29,7 +29,7 @@ def flaring(galaxy, radius):
         value = flaring_function_12(galaxy, radius)
     elif galaxy.flaring_function in [3,4]:
         value = flaring_function_34(galaxy, radius)
-
+    del radius
     return value
 
 def rotationcurve(galaxy, radius):
@@ -57,7 +57,7 @@ def rotationcurve(galaxy, radius):
         value = rotationcurve_function_2(galaxy, radius)
     elif galaxy.rotationcurve_function in [3,4]:
         value = rotationcurve_function_34(galaxy, radius)
-
+    del radius
     return value
 
 def surfacedensity(galaxy, radius):
@@ -109,7 +109,7 @@ def inclination(galaxy, radius):
         value = inclination_function_1(galaxy, radius)
     elif galaxy.inclination_function == 2:
         value = inclination_function_2(galaxy, radius)
-
+    del radius
     return value
 
 def warp(galaxy, radius, theta):
@@ -152,6 +152,7 @@ def warp(galaxy, radius, theta):
         
         
     z = z0 * cos(theta + galaxy.warp_theta)
+    del radius
     return z
 
 def PA(galaxy, radius):
@@ -172,7 +173,7 @@ def PA(galaxy, radius):
         value = PA_function_1(galaxy, radius)
     elif galaxy.PA_function == 2:
         value = PA_function_2(galaxy, radius)
-
+    del radius
     return value
 
 def halolag(galaxy, vrot, height):

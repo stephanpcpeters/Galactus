@@ -25,7 +25,7 @@ namespace integrator2 {
 
 
 
-  double_vector integrate_tau(double_vector density, 
+  void integrate_tau(double_vector density, 
 			      double_vector v_obs,
 			      double_vector sigma,
 			      double v_min,
@@ -37,6 +37,8 @@ namespace integrator2 {
 			      longdouble_vector temperatures, 
 			      double_vector mask)
   {
+
+    {
     // Pi
     double pi = acos(-1.0L);
 
@@ -148,17 +150,18 @@ namespace integrator2 {
 	}
       }
     }
-    
+    delete [] sigmatwo;
+    delete [] precalc;
+    }
 
-
-    return temperatures;
+    return;
 
   }
 
-
+  // =======================================================================================================
 
   // noabsorption function
-  longdouble_vector integrate_noabsorption(double_vector density, 
+  void integrate_noabsorption(double_vector density, 
 			      double_vector v_obs,
 			      double_vector sigma,
 			      double v_min,
@@ -168,7 +171,7 @@ namespace integrator2 {
 			      longdouble_vector result, 
 			      double_vector mask)
   {
-
+    {
     // Maximal values
     int xmax = density.dims()[0] ;
     int ymax = density.dims()[1] ;
@@ -189,8 +192,6 @@ namespace integrator2 {
     long double erf1, erf2;
 
     float sqrttwo = sqrt(2);
-
-
 
 #pragma omp parallel for private(erf1,erf2,v1,v2,xi,yi,zi,i,pos) shared(v_delta,v_min, xmax, ymax, zmax,sigmaptr,vobsptr,resultsptr,densityptr,v_n, maskptr)
     for (vi = 0; vi < v_n; vi++){
@@ -240,7 +241,8 @@ namespace integrator2 {
       }
     }
 
-    return result;
+    }
+    return;
   }
 
 

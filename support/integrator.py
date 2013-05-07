@@ -29,7 +29,7 @@ def _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, gal
     # Visible mass and missing mass
     total_atoms   = total_atoms * cm_per_pixel**2
     temperatures = total_atoms / (1.8127107276220861e+18 * cm_per_pixel**2) / galaxy.v_cube_delta
-
+    del mask
     return total_atoms, temperatures
 
 
@@ -54,7 +54,7 @@ def _integrate_withabsorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy)
     # Visible mass and missing mass
     visible_atoms = temperatures * 1.8127107276220861e+18 * cm_per_pixel**2
     temperatures  = temperatures / galaxy.v_cube_delta
-
+    del tau, starttime
 
     return visible_atoms, temperatures
 

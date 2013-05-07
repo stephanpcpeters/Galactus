@@ -25,8 +25,9 @@ namespace beam2 {
 
 
 
-  longdouble_vector convolve(longdouble_vector in, longdouble_vector out, longdouble_vector kernel)
+  void convolve(longdouble_vector in, longdouble_vector kernel)
   {
+    {
 
     // Maximal values
     int xmax = in.dims()[0];
@@ -38,7 +39,6 @@ namespace beam2 {
 
     // Pointers
     long double* inptr     = in.data().begin();
-    long double* outptr    = out.data().begin();
     long double* kernelptr = kernel.data().begin();
 
 
@@ -47,17 +47,17 @@ namespace beam2 {
       
       // Iterate over the rows (y-axis)
 #pragma omg parallel for shared(temp,xmax,ymax,inptr,kernelptr,kmax) private(index1,ki,yi,a)
-      for (xi = 0; xi < xmax; xi++){
-	  for (yi = 0; yi < ymax; yi++){
+    for (xi = 0; xi < xmax; xi++){
+      for (yi = 0; yi < ymax; yi++){
 	    
-	    // Index in the input cube
-	    index1 = xi * ymax + yi;
-	    temp[index1] = 0;
+	// Index in the input cube
+	index1 = xi * ymax + yi;
+	temp[index1] = 0;
 	    
-	    // Iterate over the kernel
-	    for (ki = 0; ki < kmax; ki++){
+	// Iterate over the kernel
+	for (ki = 0; ki < kmax; ki++){
 	      
-	      a = yi - ki + kmax/2;
+	  a = yi - ki + kmax/2;
 
 	      if (a >= 0 && a < ymax){
 		temp[index1] += inptr[xi * ymax + a] * kernelptr[ki];
@@ -67,27 +67,30 @@ namespace beam2 {
 	  }
 	}
 
-#pragma omg parallel for shared(temp,xmax,ymax,outptr,kernelptr,kmax) private(index1,ki,yi,a)	   
+#pragma omg parallel for shared(temp,xmax,ymax,inptr,kernelptr,kmax) private(index1,ki,yi,a)	   
 	     
        for (xi = 0; xi < xmax; xi++){
 	   for (yi = 0; yi < ymax; yi++){
 	    
 	     // Index in the input cube
 	     index1 = xi * ymax + yi;
+	     inptr[index1] = 0;
 	     
 	     // Iterate over the kernel
 	     for (ki = 0; ki < kmax; ki++){
 
 	       a = (xi - ki + kmax/2);
 	       if (a >= 0 && a < xmax){
-		 outptr[index1] += temp[a * ymax + yi] * kernelptr[ki];
+		 inptr[index1] += temp[a * ymax + yi] * kernelptr[ki];
 	      }
 	    }
 
 	  }
 	}
-    
-    return out;
+       delete [] temp;
+      
+    }
+       return;
   }
 
 }

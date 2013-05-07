@@ -14,8 +14,7 @@ class Galaxy:
         """Format all numbers in a list, useful for printing"""
         print "\n",listofnumbers,"\n"
         return [format % i for i in listofnumbers]
-
-
+    
 
     def extract_comparison_model(self):
         """Only for testing purposes. This function extracts the

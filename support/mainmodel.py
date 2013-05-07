@@ -1,10 +1,10 @@
 """The main physical model generation library"""
 
 # Personal libraries
-from integrator import integrate
+import integrator
 from mymath import sech, hanning
 from io import say
-from beam import smooth_cube
+import beam
 import functions
 from noise import add_noise
     
@@ -38,13 +38,11 @@ def get_maxr(galaxy):
 
     # Generate the cylindrical system
     r, theta = cylindrical_coordinates(x, y, verbose=False)
-
-    # Mask if required
-    #if galaxy.mask_ZYX != None:
-    #    r[galaxy.mask_ZYX == 0] = 0
         
     # Set to galaxy
     galaxy.maxr = amax(r[:,:,r.shape[2]/2])
+
+    del x, y, z, i, shape, r, theta
         
     return galaxy.maxr
 
@@ -98,18 +96,17 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
     yn        = x * sin(PA) + y * cos(PA)
     zn        = z
     x, y, z  = xn, yn, zn
-
+    del PA
 
     if verbose:
         print "> Applying the inclination"
     i        = functions.inclination(galaxy, sqrt(x**2 + y**2)) * pi / 180
-    #i        = galaxy.inclination * pi / 180
     xn       = x * cos(i) + z * sin(i)
     yn       = y
     zn       = -x * sin(i) + z * cos(i)
-    x, y, z  = xn, yn, zn
+    del x, y, z, padding
 
-    return x, y, z, i, shape
+    return xn, yn, zn, i, shape
 
 def apply_mask(x, y, z, galaxy, verbose=True):
     """Apply a mask to the data"""
@@ -123,7 +120,7 @@ def apply_mask(x, y, z, galaxy, verbose=True):
         z = z[mask]
         y = y[mask]
         x = x[mask]
-
+        del mask
 
     return x, y, z
 
@@ -160,7 +157,7 @@ def get_v( galaxy, r, theta, z, i, verbose = True):
     if verbose:
         print "> Observed velocities"
     v_obs = v_x * sin(i) + galaxy.v_sys
-
+    del v_x, v_rot
     return v_obs
 
 def get_sigma(galaxy, r, theta, i, verbose = True):
@@ -190,7 +187,7 @@ def get_sigma(galaxy, r, theta, i, verbose = True):
     sigma_instrument = galaxy.v_cube_delta / (2. * sqrt(2. * log(2.)))
 
     sigma = sqrt(sigma_theta_obs**2 + sigma_z_obs**2 + sigma_r_obs**2 + sigma_instrument**2)
-    
+    del sigma_scalar, sigma_z, sigma_r, sigma_theta, sigma_theta_obs, sigma_z_obs, sigma_r_obs
     return sigma
 
 def get_thickness(galaxy, r, verbose=True):
@@ -221,12 +218,12 @@ def get_density(galaxy, r, z, z0, verbose = True):
     if verbose:
         print "> Central densities"
     central_density = surface_density / (sqrt(pi) * abs2(z0)) / cm_per_pixel
-    
+    del surface_density, cm_per_pixel
 
     if verbose:
         print "> Local densities"
     density = central_density * exp(-z**2 / z0**2)                     # cm^-3
-
+    del central_density
     if verbose:
         print "  Maximum of %.2f atoms per cm^-3\n" % amax(density)
     
@@ -246,13 +243,9 @@ def model(galaxy, factor=1.0):
     """Modeling run, based on supplied Galaxy file.
 
     Factor can be used to increase the density by some factor"""
-   
-    # Required value further on
-    cm_per_pixel = 1000 * galaxy.distance * 4.8481368111E-6 * \
-                     3.0856776e+21 * galaxy.cell
-
     say("Working on galaxy %s" % galaxy.name, "white")
-    print galaxy.beam
+
+    cm_per_pixel = 1000 * galaxy.distance * 4.8481368111E-6 * 3.0856776e+21 * galaxy.cell
     # Start the clock
     starttime = time.time()
 
@@ -261,6 +254,7 @@ def model(galaxy, factor=1.0):
 
     # Generate the cylindrical system
     r, theta = cylindrical_coordinates(x, y)
+    del x,y
 
     # Get the warping
     z = get_warp(galaxy, r, theta, z)
@@ -270,9 +264,10 @@ def model(galaxy, factor=1.0):
     say("Applying physical models", color="cyan")
     v_obs = get_v( galaxy, r, theta, z, i)
 
+
     # Get the dispersion
     sigma = get_sigma(galaxy, r, theta, i)
-    del theta
+    del theta, i
 
     # Get the thickness
     z0 = get_thickness(galaxy, r)
@@ -280,7 +275,6 @@ def model(galaxy, factor=1.0):
     # Get the density
     density = get_density(galaxy, r, z, z0)
     del r, z0, z
-
 
     # Convert back to float64 (C++ seems to have problems with 128)
     if galaxy.mask_ZYX == None:
@@ -303,11 +297,17 @@ def model(galaxy, factor=1.0):
         sigma   = sigmaT
     
         del mask, sigmaT, v_obsT, densityT
+    del shape
+
+
     
     # Deal with the factor
     if factor != 1.0:
         print "> Multiplying density by %.2f\n" % factor
         density *= factor
+    del factor
+
+
     
     say("Integrating", color="cyan")
     # Check if there is a VYX mask
@@ -320,8 +320,8 @@ def model(galaxy, factor=1.0):
     
 
     # Here we do the integrations
-    atoms, T = integrate(density, v_obs, sigma , galaxy.v_cube_min, \
-                             int(galaxy.v_cube_N), galaxy.v_cube_delta,galaxy.T_spin,\
+    atoms, T = integrator.integrate(density, v_obs, sigma , galaxy.v_cube_min, \
+                             int(galaxy.v_cube_N), galaxy.v_cube_delta, galaxy.T_spin,\
                              cm_per_pixel, mask, galaxy)
     del v_obs, sigma, mask
 
@@ -330,11 +330,13 @@ def model(galaxy, factor=1.0):
     if not galaxy.beam == False:
         for beamsize in galaxy.beam:
             print "> Smoothing cube with %2.1f arcsec beam" % beamsize
-            smoothtemperatures.append(smooth_cube(T, galaxy, beamsize))
+            smoothtemperatures.append(beam.smooth_cube(T.copy(), galaxy, beamsize))
             del beamsize
     else:
-        smoothtemperatures.append(T)
+        smoothtemperatures.append(T.copy())
     del T
+
+
 
     # Noise
     if not galaxy.noise is None and not galaxy.dofit:
@@ -342,13 +344,15 @@ def model(galaxy, factor=1.0):
         for i in range(len(smoothtemperatures)):
             noise = galaxy.noise[i]
             print "> Generating noise at %.1f Kelvin" % noise
-            smoothtemperatures[i] = add_noise(smoothtemperatures[i], galaxy.beam[i], noise, galaxy)
+            smoothtemperatures[i] = add_noise(smoothtemperatures[i].copy(), galaxy.beam[i], noise, galaxy)
+            del noise
 
 
     # Convert back to smaller masks
     for i, value in enumerate(smoothtemperatures):
         value[isnan(value)] = 0
-        smoothtemperatures[i] = array(value[:,galaxy.padding:-galaxy.padding, galaxy.padding:-galaxy.padding], dtype=float64)
+        smoothtemperatures[i] = array(value[:,galaxy.padding:-galaxy.padding, galaxy.padding:-galaxy.padding].copy(), dtype=float64)
+        del value, i
 
 
 
@@ -359,6 +363,10 @@ def model(galaxy, factor=1.0):
     print "> Total runtime", (time.time() - starttime),"seconds\n"
     print "  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy, sum2(density)*cm_per_pixel**3*conversion)
     print "  Output: %s atoms and %e solar masses" % (a,(a)*conversion)
+    del density, conversion, cm_per_pixel, a, starttime, galaxy
+
+    reload(integrator)
+    reload(beam)
 
     return atoms, smoothtemperatures
 
