@@ -7,6 +7,7 @@ sys.path.append("../..")
 import pylab
 from support.parameters import Galaxy
 from support.mainmodel import model
+from support.integrator import integrate
 from numpy import arange, sum, array
 
 from os import chdir
@@ -17,7 +18,7 @@ def process(filename, factor=1.0):
 
     # Settings
     inclinations = [50, 55, 60, 65, 70, 75, 80,82, 83, 84, 85, 86,86.5, 87, 87.588, 88.5,89,89.5, 90]
-    Tspins = [None, 100]
+    Tspins = [None, 90, 125]
 
     #Tspins = [None, 100]
     #inclinations = [70, 90]
