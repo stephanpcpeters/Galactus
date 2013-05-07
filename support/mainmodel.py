@@ -1,10 +1,10 @@
 """The main physical model generation library"""
 
 # Personal libraries
-import integrator
+from integrator import integrate
 from mymath import sech, hanning
 from io import say
-import beam
+from beam import smooth_cube
 import functions
 from noise import add_noise
     
@@ -320,7 +320,7 @@ def model(galaxy, factor=1.0):
     
 
     # Here we do the integrations
-    atoms, T = integrator.integrate(density, v_obs, sigma , galaxy.v_cube_min, \
+    atoms, T = integrate(density, v_obs, sigma , galaxy.v_cube_min, \
                              int(galaxy.v_cube_N), galaxy.v_cube_delta, galaxy.T_spin,\
                              cm_per_pixel, mask, galaxy)
     del v_obs, sigma, mask
@@ -330,7 +330,7 @@ def model(galaxy, factor=1.0):
     if not galaxy.beam == False:
         for beamsize in galaxy.beam:
             print "> Smoothing cube with %2.1f arcsec beam" % beamsize
-            smoothtemperatures.append(beam.smooth_cube(T.copy(), galaxy, beamsize))
+            smoothtemperatures.append(smooth_cube(T.copy(), galaxy, beamsize))
             del beamsize
     else:
         smoothtemperatures.append(T.copy())
@@ -365,8 +365,7 @@ def model(galaxy, factor=1.0):
     print "  Output: %s atoms and %e solar masses" % (a,(a)*conversion)
     del density, conversion, cm_per_pixel, a, starttime, galaxy
 
-    reload(integrator)
-    reload(beam)
+
 
     return atoms, smoothtemperatures
 
