@@ -14,17 +14,16 @@ from os import chdir
 chdir("../..")
 
 
-def process(filename, factor=1.0):
+def process(filename):
 
     # Settings
-    inclinations = [50, 55, 60, 65, 70, 75, 80,82, 83, 84, 85, 86,86.5, 87, 87.588, 88.5,89,89.5, 90]
-    Tspins = [None, 90, 125]
-
-    #Tspins = [None, 100]
-    #inclinations = [70, 90]
+    inclinations = [60., 65., 71., 75., 80.,82., 83., 84., 85.0, 86.0,86.5, 87.0, 87.5, 88.0, 88.5, 89.0, 89.5, 90.0]
+    Tspins  = [None, 90.]
+    factors = [1.0, 1.32318]
 
     # Loop
-    for Tspin in Tspins:
+    for i, Tspin in enumerate(Tspins):
+        factor = factors[i]
         results = []
         for inclination in inclinations:
 
@@ -62,4 +61,3 @@ def process(filename, factor=1.0):
 if __name__ == "__main__":
     
     process("galaxies/NGC3198.ini", 1.00)
-    process("galaxies/NGC3198.ini", 1.34)
