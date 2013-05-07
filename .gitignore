@@ -9,3 +9,4 @@ tools/maskmaker/*PV
 tools/maskmaker/*fits
 galaxies/*-left*
 galaxies/*-right*
+.nfs*
