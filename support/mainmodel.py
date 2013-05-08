@@ -337,7 +337,6 @@ def model(galaxy, factor=1.0):
     del T
 
 
-
     # Noise
     if not galaxy.noise is None and not galaxy.dofit:
         say("\nRandom noise", "cyan")

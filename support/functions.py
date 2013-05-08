@@ -328,11 +328,11 @@ def surfacedensity_function_34(galaxy, radius):
 
 
     # Safety checks
-    assert len(galaxy.flaring_x) == len(galaxy.flaring_y), "Flaring x and y are not of equal length!"
+    assert len(galaxy.surfacedensity_x) == len(galaxy.surfacedensity_y), "Flaring x and y are not of equal length!"
 
     # Actual run
-    x = galaxy.flaring_x
-    y = galaxy.flaring_y
+    x = galaxy.surfacedensity_x
+    y = galaxy.surfacedensity_y
     x = x + [x[-1]+1e-4, 1e21]
     y = y + [0, 0] 
     f = interp1d(x, y)
