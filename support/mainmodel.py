@@ -217,7 +217,7 @@ def get_density(galaxy, r, z, z0, verbose = True):
 
     if verbose:
         print "> Central densities"
-    central_density = surface_density / (sqrt(pi) * abs2(z0)) / cm_per_pixel
+    central_density = surface_density / (sqrt(2*pi * z0**2)) / cm_per_pixel
     del surface_density, cm_per_pixel
 
     if verbose:
