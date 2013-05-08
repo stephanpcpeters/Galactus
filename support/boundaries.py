@@ -65,9 +65,8 @@ def get_bounds(galaxy):
         upper = upper + [5, 1, 1]
 
     if galaxy.flaring_function == 4:
-        upper   = upper + list(ones(len(galaxy.flaring_y)) * \
-                                   galaxy.height / 4)
-        lower   = lower + list(ones(len(galaxy.flaring_y)) * 0.8)
+        upper   = upper + list(ones(len(galaxy.flaring_y)) * 6)
+        lower   = lower + list(ones(len(galaxy.flaring_y)) * 0.6)
 
     if galaxy.surfacedensity_function == 2:
         lower = lower + [0.1, -1, -1]
