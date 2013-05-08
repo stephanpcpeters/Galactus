@@ -12,7 +12,7 @@ from support.output import save_opacity, save_intensities, save_atoms, \
     plot_interpolated
 from os import system
 from support.fitting import perform_fitting, plot_error
-from numpy import isnan, arange
+from numpy import float64, isnan, arange, array
 
 do_fit = True
 
@@ -67,6 +67,13 @@ else:
 # Catch any NaN (by smooth, not my fault)
 for T in Temperatures:
     T[isnan(T)] = 0
+
+if galaxy.image != "":
+    galaxy.phase = "final"
+    plot_error(array(Temperatures[0], dtype=float64), \
+               array(galaxy.referenceimage[0].copy(), dtype=float64), \
+                   galaxy, galaxy.noise[0])
+# 
 
 # Save output cubes if desired
 if galaxy.output_cube_visible:
