@@ -195,7 +195,7 @@ def determine_error(temperature, galaxy):
     
     
         # Check if the error improved. If so, you will want to plot
-        errorsum += list(abs(error.flatten()**2))
+        errorsum += list(abs(error.flatten()**2)) # was **2
         del data, error
 
     if sum2(errorsum) < galaxy.error:
@@ -455,7 +455,7 @@ def perform_fitting(galaxy):
 
         # Phase 3 or 4
         if galaxy.velocitydispersion_function == 3:
-            galaxy, error = fit_phase4(galaxy)
+            galaxy, error = fit_phase3(galaxy)
         else:
             galaxy, error = fit_phase4(galaxy)
             

@@ -60,8 +60,8 @@ def spline_rotationcurve(galaxy, width, N=10):
     y = functions.rotationcurve(galaxy, x)
 
     # Set those into the galaxy
-    galaxy.rotationcurve_free = list(y)
-    galaxy.rotationcurve_fixed = list(x)
+    galaxy.rotationcurve_y = list(y)
+    galaxy.rotationcurve_x = list(x)
 
     # Set the new interpolation function
     galaxy.rotationcurve_function = 4
@@ -77,8 +77,8 @@ def spline_velocitydispersion(galaxy,width,N=10):
     y = functions.velocitydispersion(galaxy, x)
     
     # Set those into the galaxy
-    galaxy.velocitydispersion_free = list(y)
-    galaxy.velocitydispersion_fixed = list(x)
+    galaxy.velocitydispersion_y = list(y)
+    galaxy.velocitydispersion_x = list(x)
 
     # Set the new interpolation function
     galaxy.velocitydispersion_function = 4
@@ -95,8 +95,8 @@ def spline_surfacedensity(galaxy,width,N=10):
     x = linspace(0, width, N)
     y = functions.surfacedensity(galaxy, x) / 1e20
     # Set those into the galaxy
-    galaxy.surfacedensity_free = list(y)
-    galaxy.surfacedensity_fixed = list(x)
+    galaxy.surfacedensity_y = list(y)
+    galaxy.surfacedensity_x = list(x)
 
     # Set the new interpolation function
     galaxy.surfacedensity_function = 4
@@ -113,8 +113,8 @@ def spline_flaring(galaxy,width,N=10):
     y = functions.flaring(galaxy, x)
 
     # Set those into the galaxy
-    galaxy.flaring_free = list(y)
-    galaxy.flaring_fixed = list(x)
+    galaxy.flaring_y = list(y)
+    galaxy.flaring_x = list(x)
 
     # Set the new interpolation function into galaxy
     galaxy.flaring_function = 4
