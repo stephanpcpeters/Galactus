@@ -338,7 +338,7 @@ def model(galaxy, factor=1.0):
 
 
     # Noise
-    if False:#not galaxy.noise is None and not galaxy.dofit:
+    if not galaxy.noise is None and not galaxy.dofit:
         say("\nRandom noise", "cyan")
         for i in range(len(smoothtemperatures)):
             noise = galaxy.noise[i]
