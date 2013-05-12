@@ -12,8 +12,8 @@ def flaring(galaxy, radius):
     """Master function for the flaring
 
     Galaxy.flaring_function =
-    1: |a[0]| + |a[1]| * r + |a[2]| * r**2 (fixed parameters)
-    2: |a[0]| + |a[1]| * r + |a[2]| * r**2 (free parameters)
+    1: |a[0]| + |a[1]| * r  (fixed parameters)
+    2: |a[0]| + |a[1]| * r  (free parameters)
     3: Interpolated value (fixed)
     4: Interpolated value (free)
     """
@@ -276,12 +276,13 @@ def flaring_function_12(galaxy, radius):
     """Flaring function: Constant value (3 fixed parameters)"""
 
     # Safety checks
-    assert len(galaxy.flaring_y) == 3, \
-        "Flaring_y: Expected 3 fixed parameter, got %s" % len(galaxy.flaring_free)
+    assert len(galaxy.flaring_y) == 2, \
+        "Flaring_y: Expected 2 fixed parameter, got %s" % len(galaxy.flaring_y)
 
     fixed = galaxy.flaring_y
 
-    return abs(fixed[0]) + abs(fixed[1])*radius + abs(fixed[2])*radius**2
+    return abs(fixed[0]) + abs(fixed[1])*radius
+
 
 
 def flaring_function_34(galaxy, radius):
