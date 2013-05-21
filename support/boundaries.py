@@ -43,7 +43,7 @@ def get_bounds(galaxy):
 
 
     if galaxy.rotationcurve_function == 2:
-        lower = lower + [None, 0]
+        lower = lower + [30, 0]
         upper = upper + [250, 10]
         
     if galaxy.rotationcurve_function == 4:
@@ -52,7 +52,7 @@ def get_bounds(galaxy):
         upper = upper + list(temp[1])
 
     if galaxy.velocitydispersion_function == 2:
-        lower = lower + [galaxy.v_cube_delta]
+        lower = lower + [5.5]
         upper = upper + [15]
 
     if galaxy.velocitydispersion_function == 4:
@@ -62,7 +62,7 @@ def get_bounds(galaxy):
 
     if galaxy.flaring_function == 2:
         lower = lower + [0.4, 0]
-        upper = upper + [5, 1]
+        upper = upper + [5, 0.05]
 
     if galaxy.flaring_function == 4:
         upper   = upper + list(ones(len(galaxy.flaring_y)) * 6)
@@ -70,7 +70,7 @@ def get_bounds(galaxy):
 
     if galaxy.surfacedensity_function == 2:
         lower = lower + [0.1, -1, -1]
-        upper = upper + [100, 1, 1]
+        upper = upper + [100, 0, 0]
 
     if galaxy.surfacedensity_function == 4:
         upper   = upper + list(ones(len(galaxy.surfacedensity_y)) * 100)

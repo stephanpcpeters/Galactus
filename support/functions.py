@@ -528,7 +528,7 @@ def halolag_function_2(galaxy, vrot, height):
 def inclination_function_1(galaxy, radius):
     """Inclination function: Constant value (1 fixed parameters)"""
 
-    return  galaxy.inclination_fixed
+    return  galaxy.inclination_free
 
 def inclination_function_2(galaxy, radius):
     """Inclination function: constant value (1 free parameters)"""
@@ -542,7 +542,7 @@ def inclination_function_2(galaxy, radius):
 def PA_function_1(galaxy, radius):
     """PA function: Constant value (1 fixed parameters)"""
 
-    return galaxy.PA_fixed
+    return galaxy.PA_free
 
 def PA_function_2(galaxy, radius):
     """PA function: constant value (1 free parameters)"""

@@ -425,6 +425,49 @@ def fit_phase4(galaxy):
 
 
 
+def fit_phase5(galaxy, method = "TNC"):
+    """User friendly access to the scipy.optimize.minimize routine.
+
+    Type of solver. Should be one of
+
+            'Nelder-Mead'
+            'Powell'
+            'CG'
+            'BFGS'
+            'Newton-CG'
+            'Anneal'
+            'L-BFGS-B'
+            'TNC'
+            'COBYLA'
+            'SLSQP'
+
+    """
+
+
+    # Fit the data
+    galaxy.fitting_counter = 0
+    galaxy.error = 1e40
+    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
+    scales = boundaries.get_scales(galaxy)
+    
+
+    # Fit the data using the initial functions
+    result = minimize(error_sum,  galaxy.get_free_params(), \
+                          bounds = bounds, \
+                          method = method, \
+                        args=(galaxy, "Velocity dispersion fixed, %s" % method))
+    
+    error = 0
+
+    # Set that result
+    galaxy.set_free_params(result.x)
+
+    return galaxy, error
+
+
+
+
+
 
 
 
@@ -455,16 +498,16 @@ def perform_fitting(galaxy):
 
         # Phase 3 or 4
         if galaxy.velocitydispersion_function == 3:
-            galaxy, error = fit_phase4(galaxy)
+            galaxy, error = fit_phase3(galaxy)
         else:
-            galaxy, error = fit_phase4(galaxy)
+            galaxy, error = fit_phase3(galaxy)
             
     else:
 #	galaxy = all_to_spline(galaxy)        
         # Phase 2
         
         #galaxy, error = fit_phase1(galaxy)
-        galaxy, error = fit_phase2(galaxy)
+        galaxy, error = fit_phase3(galaxy)
 
 
 
