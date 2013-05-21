@@ -1,6 +1,4 @@
 # Ignore files for the GIT commit system
-*.XY
-*.PV
 *~
 *#
 *.pyc
@@ -12,3 +10,5 @@ tools/maskmaker/*fits
 galaxies/*-left*
 galaxies/*-right*
 .nfs*
+tools/maskmaker/*fits.gz
+tools/maskmaker/*.XY
