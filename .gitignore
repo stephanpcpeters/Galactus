@@ -1,4 +1,6 @@
 # Ignore files for the GIT commit system
+*.XY
+*.PV
 *~
 *#
 *.pyc
