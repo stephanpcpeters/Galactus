@@ -16,7 +16,7 @@ def plot_moment0(intensities, galaxy):
     data = sum(intensities, axis=0)
     #data[data < 0.01] = nan
     pylab.title("Moment 0")
-    pylab.imshow(data)
+    pylab.imshow(data, origin="lower")
     pylab.colorbar()
     pylab.savefig("results/%s-moment0.png" % galaxy.name)
     #pylab.savefig("results/%s-moment0.eps" % galaxy.name)
@@ -44,7 +44,7 @@ def plot_moment1(T, galaxy):
     img[T < 1] = nan
 
     pylab.title("Moment 1")
-    pylab.imshow(img)
+    pylab.imshow(img, origin="lower")
     pylab.colorbar()
     pylab.savefig("results/%s-moment1.png" % galaxy.name)
     #pylab.savefig("results/%s-moment1.eps" % galaxy.name)
@@ -84,7 +84,7 @@ def plot_moment2(T, galaxy):
 
  
     pylab.title("Moment 2")
-    pylab.imshow(M2)
+    pylab.imshow(M2, origin="lower")
     pylab.colorbar()
     pylab.savefig("results/%s-moment2.png" % galaxy.name)
     #pylab.savefig("results/%s-moment2.eps" % galaxy.name)
