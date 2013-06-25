@@ -368,7 +368,7 @@ def rotationcurve_function_34(galaxy, radius):
     (fixed parameters)"""
 
     # Safety checks
-    assert len(galaxy.rotationcurve_x) == len(galaxy.rotationcurve_y), "Flaring x and y are not of equal length!"
+    assert len(galaxy.rotationcurve_x) == len(galaxy.rotationcurve_y), "Rotationcurve x and y are not of equal length!"
 
     # Actual run
     x = galaxy.rotationcurve_x
