@@ -22,14 +22,13 @@ def calculate_factor(filename, T_spin = 150):
     galaxy = Galaxy(filename)
 
     # Get the initial model
-    galaxy.inclination_free = 71.0
     galaxy.T_spin = None
     atoms, temperature = model(galaxy, 1.0)
     referencesum = 8.41729E-58*sum(atoms.flatten())
     del atoms, temperature
 
     # Run over a range of factors
-    factors = [1.32, 1.33, 1.34, 1.35]
+    factors = [1, 1.945, 3.0]
     sums = []
     galaxy.T_spin = T_spin
     for factor in factors:
@@ -55,4 +54,5 @@ def calculate_factor(filename, T_spin = 150):
 
 if __name__ == "__main__":
     
-    calculate_factor("galaxies/NGC3198.ini", 90.00)
+    calculate_factor("galaxies/tests/inclinationtest.ini", 120.00)
+    calculate_factor("galaxies/tests/inclinationtest.ini", 190.00)

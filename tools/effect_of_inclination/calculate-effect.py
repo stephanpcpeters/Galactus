@@ -18,9 +18,9 @@ def process(filename):
 
     # Settings
     inclinations = [60., 65., 71., 75., 80.,82., 83., 84., 85.0, 86.0,86.5, 87.0, 87.5, 88.0, 88.5, 89.0, 89.5, 90.0]
-    Tspins  = [None, 90.]
-    factors = [1.0, 1.32318]
-
+    Tspins  = [None, 120, 190.]
+    factors = [1.0, 1.945, 1.480]
+    masterresults = []
     # Loop
     for i, Tspin in enumerate(Tspins):
         factor = factors[i]
@@ -40,12 +40,16 @@ def process(filename):
 
             # Append (in solar masses)
             results.append(8.41729E-58*sum(atoms.flatten()))
+        masterresults.append(results)
         
         # Plot the results for this Tspin
         if Tspin is None:
             Tspin = 0
         pylab.plot(inclinations, results, label="%.0f K" % Tspin)
     
+    f = open("results.dat", "w")
+    f.write(repr([inclinations, factors, Tspins, masterresults]))
+    f.close()
         
     [x0,x1,y0,y1] = pylab.axis()
     pylab.axis([x0,x1,0,y1])
@@ -60,4 +64,4 @@ def process(filename):
 
 if __name__ == "__main__":
     
-    process("galaxies/NGC3198.ini")
+    process("galaxies/tests/inclinationtest.ini")
