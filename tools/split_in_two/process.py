@@ -213,7 +213,7 @@ def process(parameterfile):
 
 filenames = "ESO115-G021.ini  ESO138-G014.ini  ESO146-G014.ini  ESO274-G001.ini  IC2531.ini  IC5052.ini  IC5249.ini  UGC7321.ini".split()
 
-#filenames = "test01-fitting.ini  test02-fitting.ini  test03-fitting.ini  test04-fitting.ini".split()
+filenames = "test01-fitting.ini  test02-fitting.ini  test03-fitting.ini".split()
 #filenames = ["UGC7321.ini"]
 
 for filename in filenames:
