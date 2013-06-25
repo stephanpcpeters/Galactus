@@ -62,7 +62,7 @@ def plot_error_channels(model, real, galaxy, noise):
         pylab.contour(axis_x, axis_y, real[i, :, :], levels=levels, colors='green')
 
         
-        pylab.savefig("results/%s-channelmaps-%.1f.png" % \
+        pylab.savefig("results/%s-channelmaps-%.03d.png" % \
                       (galaxy.name, velocity))
 
         pylab.close("all")
@@ -500,14 +500,13 @@ def perform_fitting(galaxy):
         if galaxy.velocitydispersion_function == 3:
             galaxy, error = fit_phase3(galaxy)
         else:
-            galaxy, error = fit_phase3(galaxy)
+            galaxy, error = fit_phase4(galaxy)
             
-    else:
-#	galaxy = all_to_spline(galaxy)        
+    else:    
         # Phase 2
         
-        #galaxy, error = fit_phase1(galaxy)
-        galaxy, error = fit_phase3(galaxy)
+        galaxy, error = fit_phase1(galaxy)
+        #galaxy, error = fit_phase3(galaxy)
 
 
 

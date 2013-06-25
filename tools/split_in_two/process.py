@@ -34,8 +34,10 @@ def getleft(parameterfile):
 
     # Set fitting functions to fixed
     galaxy.shift_y_free     = False
-    galaxy.vsys_free        = False
-    galaxy.shift_x_free     = False
+    galaxy.v_sys_free       = True
+    galaxy.shift_x_free     = True
+    galaxy.v_sys_bounds     = ( galaxy.v_sys - galaxy.v_cube_delta / 2., \
+                                   galaxy.v_sys + galaxy.v_cube_delta / 2.)
 
     # Create the r axis
     r = arange(data.shape[2]) - data.shape[2]/2 - galaxy.shift_y
@@ -58,6 +60,7 @@ def getleft(parameterfile):
         galaxy.shift_y += rnew - rold    
         r = arange(left.shape[2]) - left.shape[2]/2  - galaxy.shift_y
         pyfits.writeto("galaxies/%s-left.fits" % name, left, header, clobber=True)
+        system("gzip galaxies/%s-left.fits" % name)
         image = ["galaxies/%s-left.fits.gz" % name] 
 
         # If there are multiple images getting fit, parse those as well
@@ -67,17 +70,26 @@ def getleft(parameterfile):
                 obj.data = obj.data[:, :, :r0+1]
                 obj.writeto("galaxies/%s-left-%s.fits" % (name, i), clobber=True)
                 image.append("galaxies/%s-left-%s.fits.gz" % (name, i))
+                system("gzip galaxies/%s-left-%s.fits" % (name,i))
 
         if galaxy.maskname != "":
             obj_mask = pyfits.open(galaxy.maskname)[0]
-            pyfits.writeto("galaxies/%s-masked-left.fits" % name, obj_mask.data[:, :, :r0+1], obj_mask.header, clobber=True)
-            galaxy.maskname = "galaxies/%s-masked-left.fits" % name
-
+            pyfits.writeto("galaxies/%s-left-masked.fits" % name, obj_mask.data[:, :, :r0+1], obj_mask.header, clobber=True)
+            system("gzip galaxies/%s-left-masked.fits" % name)
+            galaxy.maskname = "galaxies/%s-left-masked.fits.gz" % name
+        else:
+            #galaxy.maskname = "galaxies/%s-masked-left.fits.gz" % name
+            galaxy.maskname = "galaxies/%s-left.fits.gz" % name
+            
         if galaxy.boundariesname != "":
             obj_mask = pyfits.open(galaxy.boundariesname)[0]
-            pyfits.writeto("galaxies/%s-boundaries-left.fits" % name, obj_mask.data[:, :, :r0+1], obj_mask.header, clobber=True)
-        galaxy.boundariesname = "galaxies/%s-left-boundaries.fits.gz" % name
-
+            pyfits.writeto("galaxies/%s-left-boundaries.fits" % name, obj_mask.data[:, :, :r0+1], obj_mask.header, clobber=True)
+            system("gzip galaxies/%s-left-boundaries.fits" % name)
+            galaxy.boundariesname = "galaxies/%s-left-boundaries.fits.gz" % name
+        else:
+            #galaxy.boundariesname = "galaxies/%s-boundaries-left.fits.gz" % name
+            galaxy.boundariesname = "galaxies/%s-left.fits.gz" % name
+            
     else:
         print "Warning, can't find a negative r anywhere in your dataset!"
         raise SystemExit
@@ -89,9 +101,10 @@ def getleft(parameterfile):
     galaxy.warp_theta_bounds = (0, 2*pi)
     galaxy.image = image
 
-    galaxy.v_sys_free = "False"
-    galaxy.pa_function = 1
-    galaxy.inclination_function = 1
+    galaxy.PA_function = 2
+    galaxy.inclination_function = 2
+    galaxy.inclination_bounds = (87.0, 90.0)
+    galaxy.PA_bounds = (178.0, 182.0)
 
     galaxy.save_ini("galaxies/%s-left.ini" % name)
 
@@ -114,8 +127,10 @@ def getright(parameterfile):
 
     # Set fitting functions to fixed
     galaxy.shift_y_free     = False
-    galaxy.vsys_free        = False
-    galaxy.shift_x_free     = False
+    galaxy.v_sys_free       = True
+    galaxy.shift_x_free     = True
+    galaxy.v_sys_bounds     = ( galaxy.v_sys - galaxy.v_cube_delta / 2., \
+                                   galaxy.v_sys + galaxy.v_cube_delta / 2.)
 
     # Create the r axis
     r = arange(data.shape[2]) - data.shape[2]/2 - galaxy.shift_y
@@ -140,6 +155,7 @@ def getright(parameterfile):
         galaxy.shift_y += rnew - rold    
         r = arange(right.shape[2]) - right.shape[2]/2  - galaxy.shift_y
         pyfits.writeto("galaxies/%s-right.fits" % name, right, header, clobber=True)
+        system("gzip galaxies/%s-right.fits" % name)
         image = ["galaxies/%s-right.fits.gz" % name] 
 
         # If there are multiple images getting fit, parse those as well
@@ -148,17 +164,26 @@ def getright(parameterfile):
                 obj = pyfits.open(imagename)[0]
                 obj.data = obj.data[:, :, r0:]
                 obj.writeto("galaxies/%s-right-%s.fits" % (name, i), clobber=True)
-                image.append("galaxies/%s-right-%s.fits" % (name, i))
+                system("gzip galaxies/%s-right-%s.fits" % (name,i))
+                image.append("galaxies/%s-right-%s.fits.gz" % (name, i))
 
         if galaxy.maskname != "":
             obj_mask = pyfits.open(galaxy.maskname)[0]
-            pyfits.writeto("galaxies/%s-masked-right.fits" % name, obj_mask.data[:, :, r0:], obj_mask.header, clobber=True)
-            galaxy.maskname = "galaxies/%s-masked-right.fits" % name
+            pyfits.writeto("galaxies/%s-right-masked.fits" % name, obj_mask.data[:, :, r0:], obj_mask.header, clobber=True)
+            galaxy.maskname = "galaxies/%s-right-masked.fits.gz" % name
+            system("gzip galaxies/%s-right-masked.fits" % name)
+        else:
+            galaxy.maskname = "galaxies/%s-right.fits.gz" % name
 
         if galaxy.boundariesname != "":
             obj_mask = pyfits.open(galaxy.boundariesname)[0]
-            pyfits.writeto("galaxies/%s-boundaries-right.fits" % name, obj_mask.data[:, :, r0:], obj_mask.header, clobber=True)
-        galaxy.boundariesname = "galaxies/%s-right-boundaries.fits.gz" % name
+            pyfits.writeto("galaxies/%s-right-boundaries.fits" % name, obj_mask.data[:, :, r0:], obj_mask.header, clobber=True)
+            galaxy.boundariesname = "galaxies/%s-right-boundaries.fits.gz" % name
+            system("gzip galaxies/%s-right-boundaries.fits" % name)
+        else:
+            
+            #galaxy.boundariesname = "galaxies/%s-right-boundaries.fits.gz" % name
+            galaxy.boundariesname = "galaxies/%s-right.fits.gz" % name
 
     else:
         print "Warning, can't find a negative r anywhere in your dataset!"
@@ -170,9 +195,11 @@ def getright(parameterfile):
     galaxy.halforwhole = "half"
     galaxy.warp_theta_bounds = (0, 2*pi)
     galaxy.image = image
-    galaxy.v_sys_free = "False"
-    galaxy.pa_function = 1
-    galaxy.inclination_function = 1
+
+    galaxy.PA_function = 2
+    galaxy.inclination_function = 2
+    galaxy.inclination_bounds = (87.0, 90.0)
+    galaxy.PA_bounds = (178.0, 182.0)
     galaxy.save_ini("galaxies/%s-right.ini" % name)
     return
 
