@@ -14,3 +14,5 @@ tools/maskmaker/*fits.gz
 tools/maskmaker/*.XY
 galaxies/ESO*
 galaxies/IC*
+galaxies/tests/*right*
+galaxies/tests/*left*
