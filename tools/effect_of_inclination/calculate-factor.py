@@ -28,7 +28,7 @@ def calculate_factor(filename, T_spin = 150):
     del atoms, temperature
 
     # Run over a range of factors
-    factors = [1, 1.945, 3.0]
+    factors = [1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0]
     sums = []
     galaxy.T_spin = T_spin
     for factor in factors:
