@@ -18,8 +18,8 @@ def process(filename):
 
     # Settings
     inclinations = [60., 65., 71., 75., 80.,82., 83., 84., 85.0, 86.0,86.5, 87.0, 87.5, 88.0, 88.5, 89.0, 89.5, 90.0]
-    Tspins  = [None, 120, 190.]
-    factors = [1.0, 1.835, 1.407]
+    Tspins  = [None, 100, 150.]
+    factors = [1.0, 1.1, 1.063]
     masterresults = []
     # Loop
     for i, Tspin in enumerate(Tspins):

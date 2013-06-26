@@ -28,7 +28,7 @@ def calculate_factor(filename, T_spin = 150):
     del atoms, temperature
 
     # Run over a range of factors
-    factors = [1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0]
+    factors = [1.0, 1.05, 1.1, 1.15, 1.2]
     sums = []
     galaxy.T_spin = T_spin
     for factor in factors:
@@ -44,6 +44,7 @@ def calculate_factor(filename, T_spin = 150):
     pylab.axhline(referencesum)
     pylab.xlabel("factor")
     pylab.ylabel("sum")
+    pylab.savefig("factor-%s.png" % T_spin)
     pylab.show()
         
     
@@ -54,5 +55,5 @@ def calculate_factor(filename, T_spin = 150):
 
 if __name__ == "__main__":
     
-    calculate_factor("galaxies/tests/inclinationtest.ini", 120.00)
-    calculate_factor("galaxies/tests/inclinationtest.ini", 190.00)
+    #calculate_factor("galaxies/tests/inclinationtest.ini", 100.00)
+    calculate_factor("galaxies/tests/inclinationtest.ini", 150.00)
