@@ -5,3 +5,13 @@ with a fixed velocity dispersion of 8 km/s?
 - Test01 is a test of model with noise 1.0 K
 - Test02 is a test of model with noise 5.0 K
 - Test03 is a test of model with noise 10.0 K
+
+
+
+
+
+Additional files
+- The maxtest series of files is used for testing the effect of 
+   edge-ons on the maximum surface brightness
+- The effectofinclination file is, as the name suggests, a file
+   that is used as a template for the inclination effect testing
