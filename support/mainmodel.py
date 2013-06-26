@@ -360,7 +360,7 @@ def model(galaxy, factor=1.0):
     conversion = 8.41729E-58
     say("\nResults", color="cyan")
     print "> Total runtime", (time.time() - starttime),"seconds\n"
-    print "  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy, sum2(density)*cm_per_pixel**3*conversion)
+    print "  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy, sum2(density)/galaxy.accuracy*cm_per_pixel**3*conversion)
     print "  Output: %s atoms and %e solar masses" % (a,(a)*conversion)
     del density, conversion, cm_per_pixel, a, starttime, galaxy
 
