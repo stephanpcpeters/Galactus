@@ -390,7 +390,7 @@ def perform_bayesian(galaxy):
     mcmc = pymc.MCMC( model , db="pickle", dbname=filename)
 
     # Run the sampler!
-    mcmc.sample( 3, save_interval=50, progress_bar=False )
+    mcmc.sample( 1400, tune_interval=100, save_interval=50, progress_bar=False )
 
     # Save the results
     mcmc.db.close()
