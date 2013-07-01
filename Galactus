@@ -12,6 +12,7 @@ from support.output import save_opacity, save_intensities, save_atoms, \
     plot_interpolated
 from os import system
 from support.fitting import perform_fitting, plot_error
+from support.bayesian import perform_bayesian
 from numpy import float64, isnan, arange, array
 
 do_fit = True
@@ -44,8 +45,8 @@ system("rm -fr results/%s*" % galaxy.name)
 # Check if we need to fit data. Do so if required
 name = galaxy.name
 if galaxy.requires_fitting() and do_fit:   
-    print "Going to fitting"
-    galaxy, error = perform_fitting(galaxy)    
+    print "Going to Bayesian MCMC"
+    galaxy, error = perform_bayesian(galaxy)    
     del error
 
 # Plot the interpolated stuff if desired

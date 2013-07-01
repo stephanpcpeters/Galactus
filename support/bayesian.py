@@ -1,0 +1,470 @@
+#!/usr/bin/python
+"""Fitting routines"""
+
+import pymc
+
+from io import say
+from output import save_intensities, save_atoms, \
+    plot_integratedprofile, plot_moment0, plot_moment1, plot_moment2,  \
+    plot_interpolated, plot_errorprogression
+from scipy.optimize import *
+from spline import all_to_spline
+from os import system
+import functions
+import pylab
+from openopt import *
+import boundaries
+import mainmodel
+import masks
+from numpy import sum as sum2
+from numpy import isnan, arange, amax, float64, array
+
+
+def plot_error(data, temperature, galaxy, noise):
+
+    temperature[galaxy.mask_fitting == 0] = 0
+    data[galaxy.mask_fitting == 0] = 0
+    
+
+    plot_error_PV(data, temperature, galaxy)
+    plot_error_channels(data, temperature, galaxy, noise)
+
+    return
+
+
+def plot_error_channels(model, real, galaxy, noise):
+    """Plot the channelmaps with their errors"""
+    
+    # Get the axis
+    axis_v = arange(galaxy.v_cube_N) * galaxy.v_cube_delta \
+        + galaxy.v_cube_min + galaxy.v_cube_delta / 2.
+    axis_x = arange(real.shape[2]) - real.shape[2] / 2 \
+        - galaxy.shift_y
+    axis_y = arange(real.shape[1]) - real.shape[1] / 2 \
+        - galaxy.shift_x
+
+
+    axis_x *= galaxy.cell
+    axis_y *= galaxy.cell
+
+    if noise == 0:
+        noise = 1
+    levels = [-1.5*noise, 1.5*noise, 4*noise, 10*noise]
+
+    for i, velocity in enumerate(axis_v):
+        
+        pylab.imshow(real[i, :, :], extent=[axis_x[0], axis_x[-1], \
+                                                axis_y[0], axis_y[-1]], \
+                         origin="lower", cmap=pylab.cm.gray)
+
+        pylab.title("Velocity %.1f km/s" % velocity)
+
+        pylab.contour(axis_x, axis_y, model[i, :, :], levels=levels, colors='red')
+        pylab.contour(axis_x, axis_y, real[i, :, :], levels=levels, colors='green')
+
+        
+        pylab.savefig("results/%s-channelmaps-%.03d.png" % \
+                      (galaxy.name, velocity))
+
+        pylab.close("all")
+
+    return
+
+def plot_error_PV(data, temperature, galaxy):
+    """Plot the PV diagrams from the model, the data and the difference"""
+
+    # Get the PV diagrams
+    pv_real  = sum2(data, axis=1)
+    pv_model = sum2(temperature, axis=1)
+
+    # Create the axis
+    axis_x = arange(data.shape[2]) - data.shape[2] / 2 \
+        - galaxy.shift_y
+    axis_v = arange(galaxy.v_cube_N) * galaxy.v_cube_delta \
+        + galaxy.v_cube_min + galaxy.v_cube_delta / 2.
+    
+    axis_x *= galaxy.cell
+
+    # Get the maximum value. This creates an equal colormap for the 
+    # two PV diagrams. The difference map gets its own colormap
+    maximum = max([amax(pv_real), amax(pv_model)])
+
+    # Begin the plot
+    fig = pylab.figure()
+    pylab.clf()
+
+    # PV diagram of the observation
+    ax1 = fig.add_axes([0.07, 0.36, 0.95, 0.3])
+    pylab.imshow(pv_real, vmin=0, vmax=maximum, \
+                     extent=[axis_x[0], axis_x[-1], axis_v[0], axis_v[-1]], \
+                     interpolation="nearest", aspect='auto', origin='lower')
+    pylab.colorbar()
+
+        
+    
+    if galaxy.rotationcurve_function == 4 and galaxy.PA_free < 190 and galaxy.PA_free > 170:
+
+        xii = array(list(array(galaxy.rotationcurve_x)*galaxy.cell) + list(-array(galaxy.rotationcurve_x)*galaxy.cell))
+        yii = array(list(galaxy.v_sys + array(galaxy.rotationcurve_y)) + list(galaxy.v_sys - array(galaxy.rotationcurve_y)))
+
+        x0 = min([axis_x[-1], axis_x[0]])
+        x1 = max([axis_x[-1], axis_x[0]])
+
+
+        yii = yii[xii < x1]
+        xii = xii[xii < x1]
+        yii = yii[xii > x0]
+        xii = xii[xii > x0]
+
+        dispersions = functions.velocitydispersion(galaxy, abs(xii)/galaxy.cell)
+
+        pylab.errorbar(xii, yii, yerr=dispersions, marker="x", linestyle=".", color="white", ecolor="white")
+        extent=[axis_x[0], axis_x[-1], axis_v[0], axis_v[-1]]
+        pylab.axis(extent)
+
+    elif galaxy.rotationcurve_function == 4 and galaxy.PA_free < 10 and galaxy.PA_free > -10:
+        pylab.plot(-array(galaxy.rotationcurve_x)*galaxy.cell, galaxy.v_sys + array(galaxy.rotationcurve_y), "x", color="white")
+        pylab.plot(array(galaxy.rotationcurve_x)*galaxy.cell, galaxy.v_sys - array(galaxy.rotationcurve_y), "x", color="white")
+
+    # PV diagram of the model
+    ax2 = fig.add_axes([0.07, 0.66, 0.95, 0.3])
+    pylab.imshow(pv_model, vmin=0, vmax=maximum, \
+                     extent=[axis_x[0], axis_x[-1], axis_v[0], axis_v[-1]], \
+                     interpolation="nearest", aspect='auto', origin='lower')
+    pylab.colorbar()
+
+    #pylab.axis(axis_x[0], axis_x[-1], axis_v[0], axis_v[-1])
+
+    # Disable some of the axis ticks and labels
+    for tick in ax2.xaxis.get_ticklabels():
+        tick.set_fontsize(10.0)
+        tick.set_visible(False)
+    for tick in ax1.xaxis.get_ticklabels():
+        tick.set_fontsize(10.0)
+        tick.set_visible(False)
+
+    # Difference plot
+    fig.add_axes([0.07, 0.04, 0.95, 0.3])
+    pylab.imshow(pv_real-pv_model, interpolation="nearest", aspect='auto',
+                     extent=[axis_x[0], axis_x[-1], axis_v[0], axis_v[-1]], origin='lower')
+    pylab.colorbar()
+
+    # Save the result
+    pylab.savefig("results/%s-diagnostic-%s.png" % \
+                      (galaxy.name, galaxy.phase))
+    pylab.close('all')
+
+    return
+
+
+
+
+
+
+
+    
+def determine_error(temperature, galaxy):
+    """Determine the error"""
+
+    # User output
+    say("\nCalculating Error", "cyan")
+
+    # Databuffer placeholder
+    errorsum = []
+    
+    # Run over all cubes
+    for i in arange(len(temperature)):
+    
+        # Get the reference image from memory
+        data = galaxy.referenceimage[i].copy()
+
+        # Mask the data if needed
+        if galaxy.mask_fitting == None:
+	    print "> Error based on entire cube"
+            error = data - temperature[i]
+        else:
+            print "> Error based on fitting mask"
+            m = galaxy.mask_fitting == 1
+            error = data[m] - temperature[i][m]
+            del m
+        
+        error[isnan(error)] = 0
+
+        # Divide by the noise
+        if galaxy.noise[i] > 0:
+            error = error / galaxy.noise[i]
+    
+    
+        # Check if the error improved. If so, you will want to plot
+        errorsum += list(abs(error.flatten()**2)) # was **2
+        del data, error
+
+    if sum2(errorsum) < galaxy.error:
+        print "IMPROVED!"
+        galaxy.error = sum2(errorsum)
+        galaxy.plotresults = True
+
+
+
+    # Do we want to plot? 
+    if galaxy.plotresults:
+
+        # Counter of how many improvements there have been made
+        galaxy.fitting_counter += 1
+
+        # PLOT ROUNTINE
+        if (galaxy.fitting_counter % len(galaxy.get_free_params())) == 0:
+            
+            name = galaxy.name
+
+            for i in arange(len(galaxy.image)):
+                
+                galaxy.name = "%s-%.1f" % (name, galaxy.beam[i])
+                
+                plot_error(array(temperature[i], dtype=float64), \
+                               array(galaxy.referenceimage[i].copy(), dtype=float64), galaxy, galaxy.noise[i])
+            
+            galaxy.name = name
+
+
+
+    return array(errorsum)
+    
+
+
+
+
+
+
+
+
+
+
+def error_array(free_params, *args):
+    """Main comparison function. 
+
+       Returns an array of the difference between the data and the model.
+       Also runs a lot of the plotting rountines"""
+
+    print "\n--------------------------------------------------------"
+    text = args[1]
+    say("Now running in phase: %s" % text, "highlightedgreen")
+
+    # Recover galaxy
+    galaxy = args[0]
+    galaxy.phase = text
+
+    # Re-encode the new variables from the fitter
+    galaxy.set_free_params(free_params)
+      
+    # Run the model
+    atoms, temperature = mainmodel.model(galaxy)    
+    
+    # Calculate the error    
+    error = determine_error(temperature, galaxy)
+    print "> Error: %s\n" % sum2(error**2)
+
+    # Plot the error progression
+    plot_errorprogression(sum2(error**2), galaxy)
+
+    # Catch NaN
+    temperature[0][isnan(temperature[0])] = 0
+
+    # Plot intermediate results if desired
+    if galaxy.output_intermediates and galaxy.plotresults \
+            and (galaxy.fitting_counter % \
+                     len(galaxy.get_free_params())) == 0:
+
+        galaxy.save_ini("results/%s.ini" % galaxy.name)
+
+        if galaxy.requires_interpolated_plots():
+            plot_interpolated(galaxy) 
+        if galaxy.output_cube_visible:
+            save_atoms(atoms, galaxy)   
+        name = galaxy.name
+        
+        for i in range(len(galaxy.image)):
+            galaxy.name = "%s-%.1f" % (name, i)
+
+            if galaxy.output_moment0:
+                plot_moment0(temperature[i], galaxy)
+            if galaxy.output_moment1:
+                plot_moment1(temperature[i], galaxy)
+            if galaxy.output_moment2:
+                plot_moment2(temperature[i], galaxy)
+            if galaxy.output_integratedprofile:
+                plot_integratedprofile(temperature[i], galaxy)
+            if galaxy.output_cube_intensity:
+                save_intensities(temperature[i], galaxy)    
+        galaxy.plotresults = False
+        galaxy.name = name
+
+
+    galaxy.error = sum2(error**2)
+    print "Error consists of %s parts" % len(error)    
+
+    return error
+
+
+
+
+
+
+def fit_phase5(galaxy, method = "TNC"):
+    """User friendly access to the scipy.optimize.minimize routine.
+
+    Type of solver. Should be one of
+
+            'Nelder-Mead'
+            'Powell'
+            'CG'
+            'BFGS'
+            'Newton-CG'
+            'Anneal'
+            'L-BFGS-B'
+            'TNC'
+            'COBYLA'
+            'SLSQP'
+
+    """
+
+
+    # Fit the data
+    galaxy.fitting_counter = 0
+    galaxy.error = 1e40
+    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
+    scales = boundaries.get_scales(galaxy)
+    
+
+    # Fit the data using the initial functions
+    result = minimize(error_sum,  galaxy.get_free_params(), \
+                          bounds = bounds, \
+                          method = method, \
+                        args=(galaxy, "Velocity dispersion fixed, %s" % method))
+    
+    error = 0
+
+    # Set that result
+    galaxy.set_free_params(result.x)
+
+    return galaxy, error
+
+
+
+
+
+
+
+
+
+def perform_bayesian(galaxy):
+    """Fit the model"""
+
+
+    # Clean up old error progress file
+    system("rm -f results/%s-errors.txt" % galaxy.name)
+
+    # Some plotting output
+    plot_interpolated(galaxy) 
+
+    # Convert all to spline interpolation
+    galaxy.maxr = None    
+
+    # Apply the masks
+    galaxy.mask_fitting = masks.get_mask_from_maskedcube(galaxy)
+    galaxy = masks.convert_fittingmask_to_VXYmask(galaxy)
+    galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
+    galaxy.maxr = None
+
+
+    # Create the Bayesian prior distributions
+    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
+    values = galaxy.get_free_params()
+    names  = galaxy.get_free_names()
+
+    # Check if valid
+    for i in range(len(names)):
+        if values[i] > upper_bound[i]:
+            values[i] = upper_bound[i]
+        elif values[i] < lower_bound[i]:
+            values[i] = lower_bound[i]       
+            
+
+    # Establish all priors
+    priors = [pymc.Uniform(names[i], lower_bound[i], upper_bound[i], value=values[i]) for i in range(len(values))]
+    
+    # Main model
+    @pymc.deterministic
+    def run_model(priors=priors):
+        
+        # Re-encode the new variables from the fitter
+        galaxy.set_free_params(priors)
+      
+        # Run the model
+        atoms, temperature = mainmodel.model(galaxy)    
+        del atoms
+
+        # Apply masking
+        if not (galaxy.mask_fitting == None):
+            m = galaxy.mask_fitting == 1
+            temperature = temperature[0][m]
+        else:
+            temperature = temperature[0].flatten()
+
+
+        return temperature
+
+    
+    # Get the real data
+    data = galaxy.referenceimage[0].copy()
+    if not (galaxy.mask_fitting == None):
+        m = galaxy.mask_fitting == 1
+        data = data[m]
+
+    data = pymc.Uniform("data", upper=1e9, lower=-1e9, value=data.flatten(), observed=True)
+
+    model = pymc.Model( priors + [data, run_model])
+
+
+    filename = "results/%s.db" % galaxy.name
+    
+    mcmc = pymc.MCMC( model , db='pickle', dbname=filename)
+
+    mcmc.sample( 100, save_interval=50, progress_bar=False )
+
+
+    mcmc.db.close()
+
+    center_trace = mcmc.trace("inclination")[:]
+    
+
+
+
+
+    import pylab
+    pylab.plot( center_trace)
+    pylab.show()
+
+
+    """
+    # Get the observation (because screw logic, you pymc bastard!
+    data = galaxy.referenceimage[0].copy()
+    if not (galaxy.mask_fitting == None):
+        m = galaxy.mask_fitting == 1
+        data = data[m]
+    model = pymc.Uniform('observation', priors=priors, value=data, observed=True)
+
+
+    print get_model(galaxy)
+    """
+
+    raise SystemExit
+
+
+    # Store the result
+    galaxy.save_ini("results/%s.ini" % galaxy.name)
+    
+    say("My job here is done", color="highlightedmagenta")
+
+    return galaxy, error
+
