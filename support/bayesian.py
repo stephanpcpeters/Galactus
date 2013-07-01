@@ -310,53 +310,6 @@ def error_array(free_params, *args):
 
 
 
-def fit_phase5(galaxy, method = "TNC"):
-    """User friendly access to the scipy.optimize.minimize routine.
-
-    Type of solver. Should be one of
-
-            'Nelder-Mead'
-            'Powell'
-            'CG'
-            'BFGS'
-            'Newton-CG'
-            'Anneal'
-            'L-BFGS-B'
-            'TNC'
-            'COBYLA'
-            'SLSQP'
-
-    """
-
-
-    # Fit the data
-    galaxy.fitting_counter = 0
-    galaxy.error = 1e40
-    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
-    scales = boundaries.get_scales(galaxy)
-    
-
-    # Fit the data using the initial functions
-    result = minimize(error_sum,  galaxy.get_free_params(), \
-                          bounds = bounds, \
-                          method = method, \
-                        args=(galaxy, "Velocity dispersion fixed, %s" % method))
-    
-    error = 0
-
-    # Set that result
-    galaxy.set_free_params(result.x)
-
-    return galaxy, error
-
-
-
-
-
-
-
-
-
 def perform_bayesian(galaxy):
     """Fit the model"""
 
@@ -393,9 +346,21 @@ def perform_bayesian(galaxy):
     # Establish all priors
     priors = [pymc.Uniform(names[i], lower_bound[i], upper_bound[i], value=values[i]) for i in range(len(values))]
     
+
+
+    # Get the real data
+    data = galaxy.referenceimage[0].copy()
+    if not (galaxy.mask_fitting == None):
+        m = galaxy.mask_fitting == 1
+        data = data[m]
+
+    data = pymc.Uniform("data", upper=1e9, lower=-1e9, value=data.flatten(), observed=True)
+
+
+
     # Main model
     @pymc.deterministic
-    def run_model(priors=priors):
+    def run_model(priors=priors, data=data):
         
         # Re-encode the new variables from the fitter
         galaxy.set_free_params(priors)
@@ -412,51 +377,27 @@ def perform_bayesian(galaxy):
             temperature = temperature[0].flatten()
 
 
-        return temperature
+        return sum(temperature**2 - data**2)
 
     
-    # Get the real data
-    data = galaxy.referenceimage[0].copy()
-    if not (galaxy.mask_fitting == None):
-        m = galaxy.mask_fitting == 1
-        data = data[m]
-
-    data = pymc.Uniform("data", upper=1e9, lower=-1e9, value=data.flatten(), observed=True)
-
+    # Combine all variables
     model = pymc.Model( priors + [data, run_model])
 
-
+    # Storage information
     filename = "results/%s.db" % galaxy.name
     
-    mcmc = pymc.MCMC( model , db='pickle', dbname=filename)
+    # Set up the MCMC chain
+    mcmc = pymc.MCMC( model , db="pickle", dbname=filename)
 
-    mcmc.sample( 100, save_interval=50, progress_bar=False )
+    # Run the sampler!
+    mcmc.sample( 3, save_interval=50, progress_bar=False )
 
-
+    # Save the results
     mcmc.db.close()
 
-    center_trace = mcmc.trace("inclination")[:]
+
     
 
-
-
-
-    import pylab
-    pylab.plot( center_trace)
-    pylab.show()
-
-
-    """
-    # Get the observation (because screw logic, you pymc bastard!
-    data = galaxy.referenceimage[0].copy()
-    if not (galaxy.mask_fitting == None):
-        m = galaxy.mask_fitting == 1
-        data = data[m]
-    model = pymc.Uniform('observation', priors=priors, value=data, observed=True)
-
-
-    print get_model(galaxy)
-    """
 
     raise SystemExit
 
