@@ -401,6 +401,65 @@ class Galaxy:
         return builder
 
     
+    def get_free_names(self):
+        """Returns a list of all free parameters names"""
+
+        # Placeholder
+        builder = []
+
+
+        if self.shift_x_free:
+            builder.append("shift_x")
+
+        if self.shift_y_free:
+            builder.append("shift_y")
+        
+        if self.v_sys_free:
+            builder.append("v_sys")
+        
+        if self.distance_free:
+            builder.append("distance")
+
+        if self.rotationcurve_function in [2,4]:
+            builder = builder + ["vrot_%2d" % i for i in range(len(self.rotationcurve_y))]
+
+        if self.velocitydispersion_function in [2,4]:
+            builder = builder + ["sigma_%2d" % i for i in range(len(self.velocitydispersion_y))]
+
+        if self.flaring_function in [2,4]:
+            builder = builder + ["flaring_%2d" % i for i in range(len(self.flaring_y))]
+
+        if self.surfacedensity_function in [2,4]:
+            builder = builder + ["surfacedensity_%2d" % i for i in range(len(self.surfacedensity_y))]
+
+        if self.dispersiontensor_free:
+            builder = builder + ["sigmatensor_0", "sigmatensor_1", "sigmatensor_2"]
+
+        if self.halolag_function == 2:
+            builder.append("halolag")
+
+        if self.PA_function == 2:
+            builder.append("PA")
+
+        if self.inclination_function == 2:
+            builder.append("inclination")
+
+        if self.warp_function == 4:
+            builder.append("warp_theta")
+            builder = builder + ["warp_z_%2d" % i for i in range(len(self.warp_z))]
+            builder = builder + ["warp_r_%2d" % i for i in range(len(self.warp_r))]
+
+        if self.warp_function == 2:
+            assert len(self.warp_z) == 2, "warp_z should have a length of 2 variables in warp_function=2" 
+            builder.append("warp_theta")
+            builder = builder + ["warp_z_%2d" % i for i in range(len(self.warp_z))]
+            builder = builder + ["warp_r_%2d" % i for i in range(len(self.warp_r))]
+
+        return builder
+
+
+
+
     def save_ini(self,filename_out):
         """Saves the results back into an ini file."""
         
