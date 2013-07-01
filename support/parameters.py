@@ -421,16 +421,16 @@ class Galaxy:
             builder.append("distance")
 
         if self.rotationcurve_function in [2,4]:
-            builder = builder + ["vrot_%2d" % i for i in range(len(self.rotationcurve_y))]
+            builder = builder + ["vrot_%02d" % i for i in range(len(self.rotationcurve_y))]
 
         if self.velocitydispersion_function in [2,4]:
-            builder = builder + ["sigma_%2d" % i for i in range(len(self.velocitydispersion_y))]
+            builder = builder + ["sigma_%02d" % i for i in range(len(self.velocitydispersion_y))]
 
         if self.flaring_function in [2,4]:
-            builder = builder + ["flaring_%2d" % i for i in range(len(self.flaring_y))]
+            builder = builder + ["flaring_%02d" % i for i in range(len(self.flaring_y))]
 
         if self.surfacedensity_function in [2,4]:
-            builder = builder + ["surfacedensity_%2d" % i for i in range(len(self.surfacedensity_y))]
+            builder = builder + ["surfacedensity_%02d" % i for i in range(len(self.surfacedensity_y))]
 
         if self.dispersiontensor_free:
             builder = builder + ["sigmatensor_0", "sigmatensor_1", "sigmatensor_2"]
@@ -446,14 +446,14 @@ class Galaxy:
 
         if self.warp_function == 4:
             builder.append("warp_theta")
-            builder = builder + ["warp_z_%2d" % i for i in range(len(self.warp_z))]
-            builder = builder + ["warp_r_%2d" % i for i in range(len(self.warp_r))]
+            builder = builder + ["warp_z_%02d" % i for i in range(len(self.warp_z))]
+            builder = builder + ["warp_r_%02d" % i for i in range(len(self.warp_r))]
 
         if self.warp_function == 2:
             assert len(self.warp_z) == 2, "warp_z should have a length of 2 variables in warp_function=2" 
             builder.append("warp_theta")
-            builder = builder + ["warp_z_%2d" % i for i in range(len(self.warp_z))]
-            builder = builder + ["warp_r_%2d" % i for i in range(len(self.warp_r))]
+            builder = builder + ["warp_z_%02d" % i for i in range(len(self.warp_z))]
+            builder = builder + ["warp_r_%02d" % i for i in range(len(self.warp_r))]
 
         return builder
 
