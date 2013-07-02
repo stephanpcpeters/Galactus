@@ -346,21 +346,9 @@ def perform_bayesian(galaxy):
     # Establish all priors
     priors = [pymc.Uniform(names[i], lower_bound[i], upper_bound[i], value=values[i]) for i in range(len(values))]
     
-
-
-    # Get the real data
-    data = galaxy.referenceimage[0].copy()
-    if not (galaxy.mask_fitting == None):
-        m = galaxy.mask_fitting == 1
-        data = data[m]
-
-    data = pymc.Uniform("data", upper=1e9, lower=-1e9, value=data.flatten(), observed=True)
-
-
-
     # Main model
     @pymc.deterministic
-    def run_model(priors=priors, data=data):
+    def f(priors=priors, trace=False):
         
         # Re-encode the new variables from the fitter
         galaxy.set_free_params(priors)
@@ -371,26 +359,32 @@ def perform_bayesian(galaxy):
 
         # Apply masking
         if not (galaxy.mask_fitting == None):
-            m = galaxy.mask_fitting == 1
-            temperature = temperature[0][m]
-        else:
-            temperature = temperature[0].flatten()
+            return temperature[0][galaxy.mask_fitting == 1]
+        return temperature[0].flatten()
+        
+    
+    # Get the observational data (couple of lines on masking)
+    data = galaxy.referenceimage[0].copy()
+    if not (galaxy.mask_fitting == None):
+        m = galaxy.mask_fitting == 1
+        data = data[m]
+    obs = pymc.Normal('obs', mu=f, tau=1.0, value=data, observed=True)
 
 
-        return sum(temperature**2 - data**2)
-
+    # Chi2 test to check the result
+    @pymc.deterministic
+    def chi2(f=f, obs=obs, trace=True):
+        return sum(f**2 - obs**2)
     
     # Combine all variables
-    model = pymc.Model( priors + [data, run_model])
+    model = pymc.Model( priors + [f, obs])
 
-    # Storage information
-    filename = "results/%s.db" % galaxy.name
-    
     # Set up the MCMC chain
-    mcmc = pymc.MCMC( model , db="pickle", dbname=filename)
+    mcmc = pymc.MCMC( model , db="no_trace")#db="pickle", dbname="results/%s.db" % galaxy.name)
+
 
     # Run the sampler!
-    mcmc.sample( 1400, tune_interval=100, save_interval=50, progress_bar=False )
+    mcmc.sample( 700, tune_interval=100, save_interval=50, progress_bar=False )
 
     # Save the results
     mcmc.db.close()
