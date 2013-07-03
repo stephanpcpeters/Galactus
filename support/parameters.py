@@ -856,7 +856,9 @@ class Galaxy:
         self.dofit = False
 
         self.mask_boundaries = None
-        
+	self.besterror   = None    # For fitting, what was the best fit so far?
+	self.counter     = None    # How many iterations have we done?
+	self.savecounter = None    # How long ago have we save the best case?
 
 
         return

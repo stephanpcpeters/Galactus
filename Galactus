@@ -40,14 +40,16 @@ galaxy.dofit       = do_fit
 del parametersfile
 
 # Remove all previous dataproducts
-#system("rm -fr results/%s*" % galaxy.name)
+system("rm -fr results/%s*.png" % galaxy.name)
+system("rm -fr results/%s*.pdf" % galaxy.name)
+system("rm -fr results/%s*.data" % galaxy.name)
 
 # Check if we need to fit data. Do so if required
 name = galaxy.name
 if galaxy.requires_fitting() and do_fit:   
     print "Going to Bayesian MCMC"
-    galaxy, error = perform_bayesian(galaxy)    
-    del error
+    perform_bayesian(galaxy)    
+    raise SystemExit
 
 # Plot the interpolated stuff if desired
 if galaxy.requires_interpolated_plots():

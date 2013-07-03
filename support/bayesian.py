@@ -159,152 +159,7 @@ def plot_error_PV(data, temperature, galaxy):
 
 
 
-
-
-
-
     
-def determine_error(temperature, galaxy):
-    """Determine the error"""
-
-    # User output
-    say("\nCalculating Error", "cyan")
-
-    # Databuffer placeholder
-    errorsum = []
-    
-    # Run over all cubes
-    for i in arange(len(temperature)):
-    
-        # Get the reference image from memory
-        data = galaxy.referenceimage[i].copy()
-
-        # Mask the data if needed
-        if galaxy.mask_fitting == None:
-	    print "> Error based on entire cube"
-            error = data - temperature[i]
-        else:
-            print "> Error based on fitting mask"
-            m = galaxy.mask_fitting == 1
-            error = data[m] - temperature[i][m]
-            del m
-        
-        error[isnan(error)] = 0
-
-        # Divide by the noise
-        if galaxy.noise[i] > 0:
-            error = error / galaxy.noise[i]
-    
-    
-        # Check if the error improved. If so, you will want to plot
-        errorsum += list(abs(error.flatten()**2)) # was **2
-        del data, error
-
-    if sum2(errorsum) < galaxy.error:
-        print "IMPROVED!"
-        galaxy.error = sum2(errorsum)
-        galaxy.plotresults = True
-
-
-
-    # Do we want to plot? 
-    if galaxy.plotresults:
-
-        # Counter of how many improvements there have been made
-        galaxy.fitting_counter += 1
-
-        # PLOT ROUNTINE
-        if (galaxy.fitting_counter % len(galaxy.get_free_params())) == 0:
-            
-            name = galaxy.name
-
-            for i in arange(len(galaxy.image)):
-                
-                galaxy.name = "%s-%.1f" % (name, galaxy.beam[i])
-                
-                plot_error(array(temperature[i], dtype=float64), \
-                               array(galaxy.referenceimage[i].copy(), dtype=float64), galaxy, galaxy.noise[i])
-            
-            galaxy.name = name
-
-
-
-    return array(errorsum)
-    
-
-
-
-
-
-
-
-
-
-
-def error_array(free_params, *args):
-    """Main comparison function. 
-
-       Returns an array of the difference between the data and the model.
-       Also runs a lot of the plotting rountines"""
-
-    print "\n--------------------------------------------------------"
-    text = args[1]
-    say("Now running in phase: %s" % text, "highlightedgreen")
-
-    # Recover galaxy
-    galaxy = args[0]
-    galaxy.phase = text
-
-    # Re-encode the new variables from the fitter
-    galaxy.set_free_params(free_params)
-      
-    # Run the model
-    atoms, temperature = mainmodel.model(galaxy)    
-    
-    # Calculate the error    
-    error = determine_error(temperature, galaxy)
-    print "> Error: %s\n" % sum2(error**2)
-
-    # Plot the error progression
-    plot_errorprogression(sum2(error**2), galaxy)
-
-    # Catch NaN
-    temperature[0][isnan(temperature[0])] = 0
-
-    # Plot intermediate results if desired
-    if galaxy.output_intermediates and galaxy.plotresults \
-            and (galaxy.fitting_counter % \
-                     len(galaxy.get_free_params())) == 0:
-
-        galaxy.save_ini("results/%s.ini" % galaxy.name)
-
-        if galaxy.requires_interpolated_plots():
-            plot_interpolated(galaxy) 
-        if galaxy.output_cube_visible:
-            save_atoms(atoms, galaxy)   
-        name = galaxy.name
-        
-        for i in range(len(galaxy.image)):
-            galaxy.name = "%s-%.1f" % (name, i)
-
-            if galaxy.output_moment0:
-                plot_moment0(temperature[i], galaxy)
-            if galaxy.output_moment1:
-                plot_moment1(temperature[i], galaxy)
-            if galaxy.output_moment2:
-                plot_moment2(temperature[i], galaxy)
-            if galaxy.output_integratedprofile:
-                plot_integratedprofile(temperature[i], galaxy)
-            if galaxy.output_cube_intensity:
-                save_intensities(temperature[i], galaxy)    
-        galaxy.plotresults = False
-        galaxy.name = name
-
-
-    galaxy.error = sum2(error**2)
-    print "Error consists of %s parts" % len(error)    
-
-    return error
 
 
 
@@ -314,115 +169,158 @@ def error_array(free_params, *args):
 def perform_bayesian(galaxy):
     """Fit the model"""
 
+    for repeater in arange(100):
 
-    # Clean up old error progress file
-    system("rm -f results/%s-errors.txt" % galaxy.name)
+        # Some plotting output
+        plot_interpolated(galaxy) 
 
-    # Some plotting output
-    plot_interpolated(galaxy) 
-
-    print "Free params: %s" % len(galaxy.get_free_params())
+        print "Free params: %s" % len(galaxy.get_free_params())
 
 
-    # Convert all to spline interpolation
-    galaxy.maxr = None    
+        # Convert all to spline interpolation
+        galaxy.maxr = None    
 
-    # Apply the masks
-    galaxy.mask_fitting = masks.get_mask_from_maskedcube(galaxy)
-    galaxy = masks.convert_fittingmask_to_VXYmask(galaxy)
-    galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
-    galaxy.maxr = None
+        # Apply the masks
+        galaxy.mask_fitting = masks.get_mask_from_maskedcube(galaxy)
+        galaxy = masks.convert_fittingmask_to_VXYmask(galaxy)
+        galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
+        galaxy.maxr = None
 
 
-    # Create the Bayesian prior distributions
-    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
-    values = galaxy.get_free_params()
-    names  = galaxy.get_free_names()
+        # Create the Bayesian prior distributions
+        upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
+        values = galaxy.get_free_params()
+        names  = galaxy.get_free_names()
 
-    # Check if valid
-    for i in range(len(names)):
-        if values[i] > upper_bound[i]:
-            values[i] = upper_bound[i]
-        elif values[i] < lower_bound[i]:
-            values[i] = lower_bound[i]       
-            
-    galaxy.counter = 0
+        # Check if valid
+        for i in range(len(names)):
+            if values[i] > upper_bound[i]:
+                values[i] = upper_bound[i]
+            elif values[i] < lower_bound[i]:
+                values[i] = lower_bound[i]       
 
-    # Establish all priors
-    priors = [pymc.Uniform(names[i], lower_bound[i], upper_bound[i], value=values[i]) for i in range(len(values))]
-    
-    # Main model
-    @pymc.deterministic
-    def f(priors=priors):
-        
-        print " ------------------- %s -------------------" % galaxy.counter
-        galaxy.counter = galaxy.counter + 1
+        # Presets
+        galaxy.phase = "bayesian"
+        galaxy.counter   = 0
+        galaxy.besterror = 1e80
+        galaxy.savecounter = 0
 
-        # Re-encode the new variables from the fitter
-        galaxy.set_free_params(priors)
-      
-        # Run the model
-        atoms, temperature = mainmodel.model(galaxy)    
-        del atoms
 
-        # Apply masking
-        data = galaxy.referenceimage[0].copy()
-        if not (galaxy.mask_fitting == None):
-            m = galaxy.mask_fitting == 1
-            a = sum((temperature[0][m] - data[m])**2)
+        # Establish all priors
+        priors = [pymc.Uniform(names[i], lower_bound[i], upper_bound[i], value=values[i]) for i in range(len(values))]
+
+        # Main model
+        @pymc.deterministic
+        def f(priors=priors):
+
+            print " ------------------- %s -------------------" % galaxy.counter
+            galaxy.counter = galaxy.counter + 1
+
+            # Re-encode the new variables from the fitter
+            galaxy.set_free_params(priors)
+
+            # Run the model
+            atoms, temperature = mainmodel.model(galaxy)    
+            del atoms
+
+            # Apply masking
+            data = galaxy.referenceimage[0].copy()
+            if not (galaxy.mask_fitting == None):
+                m = galaxy.mask_fitting == 1
+                a = sum((temperature[0][m] - data[m])**2)
+            else:
+                a = sum((temperature[0].flatten() - data.flatten())**2)
+
+
+            # Dump the progress
+            f = open("results/%s-error.txt" % galaxy.name, "a")
+            f.write("%s\n" % a)
+            f.close()
+
+            # Was this the best case so far?
+            if a <= galaxy.besterror:
+                print "\nImprovement!\n"
+                galaxy.besterror    = a
+                galaxy.savecounter  = galaxy.savecounter + 1
+                galaxy.save_ini("results/%s.ini" % galaxy.name)
+
+            # Check if we need to do plots and saves
+            if galaxy.savecounter > 50:
+
+                say("Plotting", "green")
+
+                # Save to disk
+
+                # Plot intermediate results if desired
+                if galaxy.requires_interpolated_plots():
+                    plot_interpolated(galaxy) 
+
+                # Save the various cubes (mostly you only have one though)
+                name = galaxy.name
+                for i in range(len(galaxy.image)):
+                    galaxy.name = "%s-%.1f" % (name, i)
+
+                    if galaxy.output_moment0:
+                        plot_moment0(temperature[i], galaxy)
+                    if galaxy.output_moment1:
+                        plot_moment1(temperature[i], galaxy)
+                    if galaxy.output_moment2:
+                        plot_moment2(temperature[i], galaxy)
+                    if galaxy.output_integratedprofile:
+                        plot_integratedprofile(temperature[i], galaxy)
+                    if galaxy.output_cube_intensity:
+                        save_intensities(temperature[i], galaxy)    
+                galaxy.name = name
+
+                # Save the channelmaps
+                plot_error_channels(temperature[0], data, galaxy, galaxy.noise[0])
+
+                # Save the PV
+                plot_error_PV(data, temperature[0], galaxy)
+                galaxy.savecounter = 0
+
+
+            print "\n\nError: %s\n\n" % a
+            return a
+
+
+
+        obs = pymc.Normal('obs', mu=f, tau=1.0, value=0.0, observed=True)
+
+
+
+        # Combine all variables
+        model = pymc.Model( priors + [f, obs])
+
+
+
+        # Set up the MCMC chain
+        filename = "results/%s.db" % galaxy.name
+        print "Total of %s free params" % len(galaxy.get_free_params())
+
+        if exists(filename):
+            print "Loading old database"
+            db = pymc.database.pickle.load(filename)
+            mcmc = pymc.MCMC( model, db=db)
+            mcmc.restore_sampler_state()
+
+
         else:
-            a = sum((temperature[0].flatten() - data.flatten())**2)
-
-        f = open("diagnostic.dat", "a")
-        f.write("%s\n" % a)
-        f.close()
-
-        print "\n\nError: %s\n\n" % a
-        return a
-        
-    
- 
-    obs = pymc.Normal('obs', mu=f, tau=1.0, value=0.0, observed=True)
+            print "Beginning new database"
+            mcmc = pymc.MCMC( model, db="pickle", dbname=filename)
 
 
-    
-    # Combine all variables
-    model = pymc.Model( priors + [f, obs])
+        # Run the sampler!
+        mcmc.sample(25, tune_interval=50, save_interval=50, progress_bar=False, verbose=3 )
 
-
-
-    # Set up the MCMC chain
-    filename = "results/%s.db" % galaxy.name
-    print "Total of %s free params" % len(galaxy.get_free_params())
-
-    if exists(filename):
-        print "Loading old database"
-        db = pymc.database.txt.load(filename)
-        mcmc = pymc.MCMC( model, db=db)
-
-
-    else:
-        print "Beginning new database"
-        mcmc = pymc.MCMC( model, db="txt", dbname=filename)
-
-
-    # Run the sampler!
-    mcmc.sample( 15, tune_interval=50, save_interval=50, progress_bar=False )
-
-    # Save the results
-    mcmc.db.close()
+        # Save the results
+        mcmc.save_state()
+        mcmc.db.close()
 
 
     
 
-
-    raise SystemExit
-
-
-    # Store the result
-    galaxy.save_ini("results/%s.ini" % galaxy.name)
-    
     say("My job here is done", color="highlightedmagenta")
 
-    return galaxy, error
+    return
 

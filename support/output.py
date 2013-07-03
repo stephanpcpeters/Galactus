@@ -36,12 +36,13 @@ def plot_moment1(T, galaxy):
     for i, vi in enumerate(vaxis):
         Tv[i, :, :] = vi * T[i, :, :]
         
+    
     Tv = sum(Tv, axis=0)
     T = sum(T, axis=0)
+    m = T < 1
+    T[m] = 1
     img = Tv / T
-    
-
-    img[T < 1] = nan
+    img[m] = nan
 
     pylab.title("Moment 1")
     pylab.imshow(img, origin="lower")
@@ -66,7 +67,10 @@ def plot_moment2(T, galaxy):
         
     Tva = sum(Tv, axis=0)
     Ta = sum(T, axis=0)
+    m = Ta < 1
+    Ta[m] = 1
     M1 = Tva / Ta
+    M1[m] = nan
     # Only M1 now..
 
 
@@ -75,6 +79,7 @@ def plot_moment2(T, galaxy):
         Tvm[i, :,:] = (-1.*M1 + vi)**2 * T[i,:,:]
     Tvma = sum(Tvm, axis=0)
     M2 = Tvma / Ta
+    M2[m] = nan
     M2 = sqrt(M2)
 
 
