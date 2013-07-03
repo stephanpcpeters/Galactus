@@ -10,6 +10,7 @@ from output import save_intensities, save_atoms, \
 from scipy.optimize import *
 from spline import all_to_spline
 from os import system
+from os.path import exists
 import functions
 import pylab
 from openopt import *
@@ -320,6 +321,9 @@ def perform_bayesian(galaxy):
     # Some plotting output
     plot_interpolated(galaxy) 
 
+    print "Free params: %s" % len(galaxy.get_free_params())
+
+
     # Convert all to spline interpolation
     galaxy.maxr = None    
 
@@ -342,14 +346,18 @@ def perform_bayesian(galaxy):
         elif values[i] < lower_bound[i]:
             values[i] = lower_bound[i]       
             
+    galaxy.counter = 0
 
     # Establish all priors
     priors = [pymc.Uniform(names[i], lower_bound[i], upper_bound[i], value=values[i]) for i in range(len(values))]
     
     # Main model
     @pymc.deterministic
-    def f(priors=priors, trace=False):
+    def f(priors=priors):
         
+        print " ------------------- %s -------------------" % galaxy.counter
+        galaxy.counter = galaxy.counter + 1
+
         # Re-encode the new variables from the fitter
         galaxy.set_free_params(priors)
       
@@ -358,33 +366,48 @@ def perform_bayesian(galaxy):
         del atoms
 
         # Apply masking
+        data = galaxy.referenceimage[0].copy()
         if not (galaxy.mask_fitting == None):
-            return temperature[0][galaxy.mask_fitting == 1]
-        return temperature[0].flatten()
+            m = galaxy.mask_fitting == 1
+            a = sum((temperature[0][m] - data[m])**2)
+        else:
+            a = sum((temperature[0].flatten() - data.flatten())**2)
+
+        f = open("diagnostic.dat", "a")
+        f.write("%s\n" % a)
+        f.close()
+
+        print "\n\nError: %s\n\n" % a
+        return a
         
     
-    # Get the observational data (couple of lines on masking)
-    data = galaxy.referenceimage[0].copy()
-    if not (galaxy.mask_fitting == None):
-        m = galaxy.mask_fitting == 1
-        data = data[m]
-    obs = pymc.Normal('obs', mu=f, tau=1.0, value=data, observed=True)
+ 
+    obs = pymc.Normal('obs', mu=f, tau=1.0, value=0.0, observed=True)
 
 
-    # Chi2 test to check the result
-    @pymc.deterministic
-    def chi2(f=f, obs=obs, trace=True):
-        return sum(f**2 - obs**2)
     
     # Combine all variables
     model = pymc.Model( priors + [f, obs])
 
+
+
     # Set up the MCMC chain
-    mcmc = pymc.MCMC( model , db="no_trace")#db="pickle", dbname="results/%s.db" % galaxy.name)
+    filename = "results/%s.db" % galaxy.name
+    print "Total of %s free params" % len(galaxy.get_free_params())
+
+    if exists(filename):
+        print "Loading old database"
+        db = pymc.database.txt.load(filename)
+        mcmc = pymc.MCMC( model, db=db)
+
+
+    else:
+        print "Beginning new database"
+        mcmc = pymc.MCMC( model, db="txt", dbname=filename)
 
 
     # Run the sampler!
-    mcmc.sample( 700, tune_interval=100, save_interval=50, progress_bar=False )
+    mcmc.sample( 15, tune_interval=50, save_interval=50, progress_bar=False )
 
     # Save the results
     mcmc.db.close()
