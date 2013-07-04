@@ -278,6 +278,7 @@ def perform_bayesian(galaxy):
                 # Save the PV
                 plot_error_PV(data, temperature[0], galaxy)
                 galaxy.savecounter = 0
+                pylab.close('all')
 
 
             print "\n\nError: %s\n\n" % a
