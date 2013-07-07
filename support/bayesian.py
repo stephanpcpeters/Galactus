@@ -169,11 +169,12 @@ def plot_error_PV(data, temperature, galaxy):
 def perform_bayesian(galaxy):
     """Fit the model"""
 
-    for repeater in arange(100):
+    galaxy.savecounter = 1e9
+    galaxy.counter = 0
+
+    for repeater in arange(1):
 
         # Some plotting output
-        plot_interpolated(galaxy) 
-
         print "Free params: %s" % len(galaxy.get_free_params())
 
 
@@ -201,10 +202,8 @@ def perform_bayesian(galaxy):
 
         # Presets
         galaxy.phase = "bayesian"
-        galaxy.counter   = 0
         galaxy.besterror = 1e80
-        galaxy.savecounter = 0
-
+       
 
         # Establish all priors
         priors = [pymc.Uniform(names[i], lower_bound[i], upper_bound[i], value=values[i]) for i in range(len(values))]
@@ -236,6 +235,7 @@ def perform_bayesian(galaxy):
             f = open("results/%s-error.txt" % galaxy.name, "a")
             f.write("%s\n" % a)
             f.close()
+            del f
 
             # Was this the best case so far?
             if a <= galaxy.besterror:
@@ -243,7 +243,7 @@ def perform_bayesian(galaxy):
                 galaxy.besterror    = a
                 galaxy.savecounter  = galaxy.savecounter + 1
                 galaxy.save_ini("results/%s.ini" % galaxy.name)
-
+            
             # Check if we need to do plots and saves
             if galaxy.savecounter > 50:
 
@@ -255,32 +255,13 @@ def perform_bayesian(galaxy):
                 if galaxy.requires_interpolated_plots():
                     plot_interpolated(galaxy) 
 
-                # Save the various cubes (mostly you only have one though)
-                name = galaxy.name
-                for i in range(len(galaxy.image)):
-                    galaxy.name = "%s-%.1f" % (name, i)
-
-                    if galaxy.output_moment0:
-                        plot_moment0(temperature[i], galaxy)
-                    if galaxy.output_moment1:
-                        plot_moment1(temperature[i], galaxy)
-                    if galaxy.output_moment2:
-                        plot_moment2(temperature[i], galaxy)
-                    if galaxy.output_integratedprofile:
-                        plot_integratedprofile(temperature[i], galaxy)
-                    if galaxy.output_cube_intensity:
-                        save_intensities(temperature[i], galaxy)    
-                galaxy.name = name
-
-                # Save the channelmaps
-                plot_error_channels(temperature[0], data, galaxy, galaxy.noise[0])
 
                 # Save the PV
                 plot_error_PV(data, temperature[0], galaxy)
                 galaxy.savecounter = 0
                 pylab.close('all')
-
-
+            
+	    del temperature
             print "\n\nError: %s\n\n" % a
             return a
 
@@ -298,7 +279,7 @@ def perform_bayesian(galaxy):
         # Set up the MCMC chain
         filename = "results/%s.db" % galaxy.name
         print "Total of %s free params" % len(galaxy.get_free_params())
-
+        db = None
         if exists(filename):
             print "Loading old database"
             db = pymc.database.pickle.load(filename)
@@ -312,11 +293,20 @@ def perform_bayesian(galaxy):
 
 
         # Run the sampler!
-        mcmc.sample(25, tune_interval=50, save_interval=50, progress_bar=False, verbose=3 )
+        mcmc.sample(25, progress_bar=False, verbose=3 )
+
+        # Save the error progression
+        pylab.clf()
+        db = pymc.database.pickle.load(filename)
+        pylab.plot(db.f.gettrace(chain=None))
+        pylab.title("Error progression")
+        pylab.savefig("results/%s-error.png" % galaxy.name)
+        pylab.close('all')
 
         # Save the results
         mcmc.save_state()
         mcmc.db.close()
+        del db, filename, mcmc
 
 
     
