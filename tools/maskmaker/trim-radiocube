@@ -1,0 +1,134 @@
+#!/usr/bin/python
+
+
+"""Trim a radiocube, such that all blank pixels are cutout. 
+   Usage trim-radiocube templatefile.fits second.fits third.fits
+
+   mask is based on templatefile and applied to all.
+
+   You will need to run mkiraf in this directory first"""
+
+
+import pyfits
+from pyraf import iraf
+from numpy import *
+from sys import argv
+from os.path import exists
+from os import  system
+
+
+def find_range_x(x):
+
+    x1, x2 = -1,-1
+    for xi,value in enumerate(x):
+        if x1 == -1 and value > 0:
+            x1 = xi
+        if value > 0:
+            x2 = xi - 1
+
+    
+    return [int(x1+1),min(int(x2), len(x))]
+
+def find_range_y(x):
+
+    x1, x2 = -1,-1
+    print x > 0
+    for xi,value in enumerate(x):
+        if x1 == -1 and value > 0:
+            x1 = xi
+        if value > 0:
+            x2 = xi
+
+    xc = len(x) / 2
+    xa = x2 - xc
+    xb = xc - x1
+    l  = ceil(max([xa,xb]))
+    x2 = xc + l 
+    x1 = xc - l - 1
+    return [int(x1 + 1),int(x2 - 1)]
+
+
+def calc_cuberange(filename):
+    
+    # Open the datafile
+    data = pyfits.open(filename, memmap=True)[0].data
+
+    # Check for stokes axes
+    if len(data.shape) == 4:
+        data = data[0,:,:,:]
+
+    # Eliminate nan
+    data[isnan(data)] = 0
+
+
+    # Summate all important axis
+    #v = sum(sum(data,axis=1),axis=1)
+    v = sum(data, axis=0)
+    x = sum(v, axis=0)
+    y = sum(v,axis=1)
+    v = [0, data.shape[0]]
+    del data
+
+    # Calculate the ranges
+    #v = find_range(v)
+    x = find_range_x(x)
+    y = find_range_y(y)
+    
+
+    return v,y,x
+   
+
+def cutout(filename, v, x, y, clip=False):
+
+    # Get the file data
+    obj = pyfits.open(filename, memmap=True)[0]
+    data   = obj.data
+    header = obj.header
+    
+
+    # Let pyraf also do this trick
+    if exists("/tmp/image.fits") or exists("/tmp/image2.fits"):
+        system("rm -f /tmp/image.fits /tmp/image2.fits")
+    pyfits.writeto("/tmp/image.fits", data[21,:,:], header, clobber=True)
+    iraf.images.imutil.imcopy("/tmp/image.fits[%s:%s,%s:%s]"% (y[0],y[1],x[0],x[1]),"/tmp/image2.fits" )
+    header2 = pyfits.open("/tmp/image2.fits")[0].header
+
+    oldshape = data.shape
+
+    # Make the cutout
+    data = data[:, x[0]:x[1], y[0]:y[1]]
+
+    # Check if we can clip
+    data[data < clip] = nan
+    
+
+    # Fix the header
+    header.add_history("Cutout to match signal")
+
+
+    header.update("CRPIX1",header2["CRPIX1"])
+    header.update("CRPIX2",header2["CRPIX2"])
+
+    header.update("CRVAL1", header2["CRVAL1"])
+    header.update("CRVAL2", header2["CRVAL2"])
+    header.update("CRVAL3", float(header["CRVAL3"]) + v[0] * float(header["CDELT3"]))
+    
+
+    header.update("CENTERY", oldshape[1]/2 - x[0])
+    header.update("CENTERX", oldshape[2]/2 - y[0])
+
+    pyfits.writeto("%s-trimmed.fits" % (filename.split(".fits")[0]), data, header, clobber = True)
+
+    return
+
+
+filenames = argv[1:]
+
+vrange,xrange,yrange = calc_cuberange(filenames[0])
+print "Range found:",vrange,xrange,yrange
+
+for filename in filenames:
+    try:
+        cutout(filename, vrange, xrange, yrange, -1000)
+    except IOError:
+        print "\n\n\nERROR: Unable to work on file %s\n\n\n" % filename
