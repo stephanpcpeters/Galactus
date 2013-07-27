@@ -21,6 +21,17 @@ def get_scales(galaxy):
     return scales
 
 
+def get_max_flaring(galaxy):
+    """Support function to calculate the maximum flaring based on a 
+       FWHM threshold in kpc"""
+  
+    kpc = 1000 * galaxy.distance * 4.8481368111E-6 * 3.0856776e+21 * galaxy.cell * 3.24077649E-22
+
+    max_fwhm = 5.0
+    
+    value = max_fwhm / 2.3548 / kpc
+
+    return value
 
 def get_bounds(galaxy):
     """Get the boundaries associated with this galaxy"""
@@ -65,7 +76,7 @@ def get_bounds(galaxy):
         upper = upper + [5, 0.05]
 
     if galaxy.flaring_function == 4:
-        upper   = upper + list(ones(len(galaxy.flaring_y)) * 6)
+        upper   = upper + list(ones(len(galaxy.flaring_y)) * get_max_flaring(galaxy))
         lower   = lower + list(ones(len(galaxy.flaring_y)) * 0.4)
 
     if galaxy.surfacedensity_function == 2:
