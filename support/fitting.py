@@ -410,7 +410,7 @@ def fit_phase4(galaxy):
                       maxNonSuccess=10000, mutationrate=0.2,\
                       lb=lower_bound, ub=upper_bound,  maxFunEvals = 1e8,\
                       args=(galaxy,"Velocity dispersion free, particle swarm"), maxIter=10000, size=len(galaxy.get_free_params()))
-    time = 3600 * 24 * 30 # one month.. :(
+    time = 3600 * 24 * 8 # one month.. :(
     result = problem.solve(solver, maxTime=time, \
                                useStopByException = False)
     galaxy.set_free_params(result.xf)
