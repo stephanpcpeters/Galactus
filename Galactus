@@ -44,8 +44,11 @@ del parametersfile
 # Check if we need to fit data. Do so if required
 name = galaxy.name
 if galaxy.requires_fitting() and do_fit:   
-    print "Going to Bayesian MCMC"
-    support.bayesian.perform_bayesian(galaxy)
+    #print "Going to Bayesian MCMC"
+    #support.bayesian.perform_bayesian(galaxy)
+    print "Regular fit"
+    perform_fitting(galaxy)
+
 
 # Plot the interpolated stuff if desired
 if galaxy.requires_interpolated_plots():
