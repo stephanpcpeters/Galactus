@@ -537,19 +537,19 @@ class Galaxy:
 
 
         config.set('physical','rotationcurve_function', "%s" % self.rotationcurve_function)
-        config.set('physical','rotationcurve_y', "%s" % repr(__parse_weird_list(self.rotationcurve_y)))
+        config.set('physical','rotationcurve_y', "%s" % repr(self.__parse_weird_list(self.rotationcurve_y)))
         config.set('physical','rotationcurve_x',"%s" % repr(self.rotationcurve_x))
                 
         config.set('physical','velocitydispersion_function', "%s" % self.velocitydispersion_function)
-        config.set('physical','velocitydispersion_y', "%s" % repr(__parse_weird_list(self.velocitydispersion_y)))
+        config.set('physical','velocitydispersion_y', "%s" % repr(self.__parse_weird_list(self.velocitydispersion_y)))
         config.set('physical','velocitydispersion_x',"%s" % repr(self.velocitydispersion_x))
 
         config.set('physical','flaring_function', "%s" % self.flaring_function)
-        config.set('physical','flaring_y', "%s" % repr(__parse_weird_list(self.flaring_y)))
+        config.set('physical','flaring_y', "%s" % repr(self.__parse_weird_list(self.flaring_y)))
         config.set('physical','flaring_x',"%s" % repr(self.flaring_x))
 
         config.set('physical','surfacedensity_function', "%s" % self.surfacedensity_function)
-        config.set('physical','surfacedensity_y', "%s" % repr( __parse_weird_list(self.surfacedensity_y)))
+        config.set('physical','surfacedensity_y', "%s" % repr(self.__parse_weird_list(self.surfacedensity_y)))
         config.set('physical','surfacedensity_x',"%s" % repr(self.surfacedensity_x))
    
         config.set('physical','PA_function', "%s" % self.PA_function)
@@ -728,25 +728,25 @@ class Galaxy:
         
         # Rotation curve
         self.rotationcurve_function = eval(config.get("physical","rotationcurve_function"))
-        self.rotationcurve_y     = eval(config.get("physical","rotationcurve_y"))
+        self.rotationcurve_y     = self.__parse_weird_list(eval(config.get("physical","rotationcurve_y")))
         self.rotationcurve_x    = eval(config.get("physical","rotationcurve_x"))
 
 
         # Rotation curve
         self.velocitydispersion_function = eval(config.get("physical","velocitydispersion_function"))
-        self.velocitydispersion_y     = eval(config.get("physical","velocitydispersion_y"))
+        self.velocitydispersion_y     = self.__parse_weird_list(eval(config.get("physical","velocitydispersion_y")))
         self.velocitydispersion_x    = eval(config.get("physical","velocitydispersion_x"))
 
 
         # Rotation curve
         self.surfacedensity_function = eval(config.get("physical","surfacedensity_function"))
-        self.surfacedensity_y     = eval(config.get("physical","surfacedensity_y"))
+        self.surfacedensity_y     = self.__parse_weird_list(eval(config.get("physical","surfacedensity_y")))
         self.surfacedensity_x    = eval(config.get("physical","surfacedensity_x"))
 
 
         # Rotation curve
         self.flaring_function = eval(config.get("physical","flaring_function"))
-        self.flaring_y     = eval(config.get("physical","flaring_y"))
+        self.flaring_y     = self.__parse_weird_list(eval(config.get("physical","flaring_y")))
         self.flaring_x    = eval(config.get("physical","flaring_x"))
 
         # Inclination
