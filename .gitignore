@@ -17,3 +17,6 @@ galaxies/IC*
 galaxies/tests/*right*
 galaxies/tests/*left*
 tools/thesis/
+login.cl
+pyraf/
+diagnostic.dat
