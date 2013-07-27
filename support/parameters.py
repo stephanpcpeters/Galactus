@@ -458,6 +458,10 @@ class Galaxy:
         return builder
 
 
+    def __parse_weird_list(self, a):
+        """Removes [array(24.0), array(21.5)] and cleans it into [24.0, 21.5]"""
+        
+        return [float(i) for i in a]
 
 
     def save_ini(self,filename_out):
@@ -533,26 +537,21 @@ class Galaxy:
 
 
         config.set('physical','rotationcurve_function', "%s" % self.rotationcurve_function)
-        config.set('physical','rotationcurve_y', "%s" % repr(self.rotationcurve_y))
+        config.set('physical','rotationcurve_y', "%s" % repr(__parse_weird_list(self.rotationcurve_y)))
         config.set('physical','rotationcurve_x',"%s" % repr(self.rotationcurve_x))
                 
         config.set('physical','velocitydispersion_function', "%s" % self.velocitydispersion_function)
-        config.set('physical','velocitydispersion_y', "%s" % repr(self.velocitydispersion_y))
+        config.set('physical','velocitydispersion_y', "%s" % repr(__parse_weird_list(self.velocitydispersion_y)))
         config.set('physical','velocitydispersion_x',"%s" % repr(self.velocitydispersion_x))
 
         config.set('physical','flaring_function', "%s" % self.flaring_function)
-        config.set('physical','flaring_y', "%s" % repr(self.flaring_y))
+        config.set('physical','flaring_y', "%s" % repr(__parse_weird_list(self.flaring_y)))
         config.set('physical','flaring_x',"%s" % repr(self.flaring_x))
 
-        config.set('physical','halolag_function', "%s" % self.flaring_function)
-        config.set('physical','halolag_free', "%s" % repr(self.flaring_y))
-        config.set('physical','halolag_fixed',"%s" % repr(self.flaring_x))
-
         config.set('physical','surfacedensity_function', "%s" % self.surfacedensity_function)
-        config.set('physical','surfacedensity_y', "%s" % repr(self.surfacedensity_y))
+        config.set('physical','surfacedensity_y', "%s" % repr( __parse_weird_list(self.surfacedensity_y)))
         config.set('physical','surfacedensity_x',"%s" % repr(self.surfacedensity_x))
    
-
         config.set('physical','PA_function', "%s" % self.PA_function)
         config.set('physical','PA_free', "%s" % repr(self.PA_free))
         config.set('physical','PA_fixed',"%s" % repr(self.PA_fixed))
