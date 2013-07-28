@@ -26,7 +26,7 @@ def plot_error(data, temperature, galaxy, noise):
     
 
     plot_error_PV(data, temperature, galaxy)
-    plot_error_channels(data, temperature, galaxy, noise)
+#    plot_error_channels(data, temperature, galaxy, noise)
 
     return
 
@@ -278,25 +278,25 @@ def error_array(free_params, *args):
 
         if galaxy.requires_interpolated_plots():
             plot_interpolated(galaxy) 
-        if galaxy.output_cube_visible:
-            save_atoms(atoms, galaxy)   
-        name = galaxy.name
-        
-        for i in range(len(galaxy.image)):
-            galaxy.name = "%s-%.1f" % (name, i)
-
-            if galaxy.output_moment0:
-                plot_moment0(temperature[i], galaxy)
-            if galaxy.output_moment1:
-                plot_moment1(temperature[i], galaxy)
-            if galaxy.output_moment2:
-                plot_moment2(temperature[i], galaxy)
-            if galaxy.output_integratedprofile:
-                plot_integratedprofile(temperature[i], galaxy)
-            if galaxy.output_cube_intensity:
-                save_intensities(temperature[i], galaxy)    
+#        if galaxy.output_cube_visible:
+#            save_atoms(atoms, galaxy)   
+#        name = galaxy.name
+#        
+#        for i in range(len(galaxy.image)):
+#            galaxy.name = "%s-%.1f" % (name, i)
+#
+#            if galaxy.output_moment0:
+#                plot_moment0(temperature[i], galaxy)
+#            if galaxy.output_moment1:
+#                plot_moment1(temperature[i], galaxy)
+#            if galaxy.output_moment2:
+#                plot_moment2(temperature[i], galaxy)
+#            if galaxy.output_integratedprofile:
+#                plot_integratedprofile(temperature[i], galaxy)
+#            if galaxy.output_cube_intensity:
+#                save_intensities(temperature[i], galaxy)    
         galaxy.plotresults = False
-        galaxy.name = name
+#        galaxy.name = name
 
 
     galaxy.error = sum2(error**2)
@@ -492,6 +492,7 @@ def perform_fitting(galaxy):
     galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
     galaxy.maxr = None
 
+    galaxy = all_to_spline(galaxy)
 
     # Determine fitting on the fact if we are half/whole
     if galaxy.halforwhole == "half":

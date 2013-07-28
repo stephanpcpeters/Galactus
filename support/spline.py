@@ -28,10 +28,10 @@ def all_to_spline(galaxy, N=None, scalar=1):
 
     elif galaxy.halforwhole == "half":
 
-        galaxy = spline_rotationcurve(galaxy, maxr, 2*N)
-        galaxy = spline_flaring(galaxy, maxr, 2*N)
-        galaxy = spline_velocitydispersion(galaxy, maxr, 2*N)
-        galaxy = spline_surfacedensity(galaxy, maxr, 2*N)
+        galaxy = spline_rotationcurve(galaxy, maxr, N)
+        galaxy = spline_flaring(galaxy, maxr, N)
+        galaxy = spline_velocitydispersion(galaxy, maxr, N)
+        galaxy = spline_surfacedensity(galaxy, maxr, N)
         if galaxy.warp_function == 4:
             galaxy = spline_warp(galaxy, maxr, N)
 
