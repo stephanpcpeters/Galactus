@@ -38,7 +38,7 @@ def smooth1d(a):
     b[-1]    = 2./3 * a[-1] + 1./3 * a[-2]
     return b
 
-def join_profiles(a, b, view=False):
+def join_profiles(a, b, view=True):
     """Smooth the profiles and combine them"""
 
     master = smooth1d(a) * 0.5 + smooth1d(b) * 0.5
