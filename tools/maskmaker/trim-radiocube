@@ -18,21 +18,21 @@ from os import  system
 
 
 def find_range_x(x):
-
+    
     x1, x2 = -1,-1
     for xi,value in enumerate(x):
         if x1 == -1 and value > 0:
             x1 = xi
         if value > 0:
-            x2 = xi - 1
+            x2 = xi + 1
 
     
-    return [int(x1+1),min(int(x2), len(x))]
+    return [int(x1),min(int(x2), len(x))]
 
 def find_range_y(x):
 
     x1, x2 = -1,-1
-    print x > 0
+    
     for xi,value in enumerate(x):
         if x1 == -1 and value > 0:
             x1 = xi
@@ -59,7 +59,7 @@ def calc_cuberange(filename):
 
     # Eliminate nan
     data[isnan(data)] = 0
-
+    data[data < 0] = 0
 
     # Summate all important axis
     #v = sum(sum(data,axis=1),axis=1)
@@ -85,39 +85,14 @@ def cutout(filename, v, x, y, clip=False):
     data   = obj.data
     header = obj.header
     
+    #header["CRPIX1"] = header["CRPIX1"] - x[0]
+    #header["CRPIX2"] = header["CRPIX2"] - y[0]
 
-    # Let pyraf also do this trick
-    if exists("/tmp/image.fits") or exists("/tmp/image2.fits"):
-        system("rm -f /tmp/image.fits /tmp/image2.fits")
-    pyfits.writeto("/tmp/image.fits", data[21,:,:], header, clobber=True)
-    iraf.images.imutil.imcopy("/tmp/image.fits[%s:%s,%s:%s]"% (y[0],y[1],x[0],x[1]),"/tmp/image2.fits" )
-    header2 = pyfits.open("/tmp/image2.fits")[0].header
+    header.add_history("Trimmed image down to smaller size")
+    header.add_history("WCS information will now be wrong")
 
-    oldshape = data.shape
-
-    # Make the cutout
-    data = data[:, x[0]:x[1], y[0]:y[1]]
-
-    # Check if we can clip
-    data[data < clip] = nan
-    
-
-    # Fix the header
-    header.add_history("Cutout to match signal")
-
-
-    header.update("CRPIX1",header2["CRPIX1"])
-    header.update("CRPIX2",header2["CRPIX2"])
-
-    header.update("CRVAL1", header2["CRVAL1"])
-    header.update("CRVAL2", header2["CRVAL2"])
-    header.update("CRVAL3", float(header["CRVAL3"]) + v[0] * float(header["CDELT3"]))
-    
-
-    header.update("CENTERY", oldshape[1]/2 - x[0])
-    header.update("CENTERX", oldshape[2]/2 - y[0])
-
-    pyfits.writeto("%s-trimmed.fits" % (filename.split(".fits")[0]), data, header, clobber = True)
+    # Figure out the new plane size
+    pyfits.writeto("%s-trimmed.fits" % (filename.split(".fits")[0]), data[:,x[0]:x[1],y[0]:y[1]], header, clobber=True)
 
     return
 
