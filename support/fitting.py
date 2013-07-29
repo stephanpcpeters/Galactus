@@ -493,6 +493,8 @@ def perform_fitting(galaxy):
     galaxy.maxr = None
 
     galaxy = all_to_spline(galaxy)
+    galaxy.shift_y_free = True
+    galaxy.shift_x_free = True
 
     # Determine fitting on the fact if we are half/whole
     if galaxy.halforwhole == "half":
