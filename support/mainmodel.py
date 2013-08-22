@@ -88,10 +88,7 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
 
     if verbose:
         print "> Position angle"
-
     PA        = functions.PA(galaxy, sqrt(x**2 + y**2)) * pi / 180 + pi
-
-
     xn        = x * cos(PA) - y * sin(PA)
     yn        = x * sin(PA) + y * cos(PA)
     zn        = z
@@ -326,6 +323,7 @@ def model(galaxy, factor=1.0):
     del v_obs, sigma, mask
 
     # Smooth the beam
+    galaxy.beam = False
     smoothtemperatures = []
     if not galaxy.beam == False:
         for beamsize in galaxy.beam:
