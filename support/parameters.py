@@ -107,6 +107,10 @@ class Galaxy:
             data *= 606000/bmaj/bmin
         data[isnan(data)] = 0
         del bmaj, bmin
+
+        # If there is a spin temperature involved, correct for it..
+        if not self.T_spin is None:
+            data = -self.T_spin * log(1 - data / self.T_spin)
         
         # Deal with stokes and slice
         if len(data.shape) == 4:
@@ -605,6 +609,11 @@ class Galaxy:
         config.read(filename)
         self.inifilename = filename
 
+
+        # T_spin
+        self.T_spin      = eval(config.get("physical","T_spin"))
+        
+
         # Parse the cube settings
         try:
             image = eval(config.get("cube","image"))
@@ -716,9 +725,6 @@ class Galaxy:
         self.distance_free = config.getboolean("physical","distance_free")
 
                 
-        # T_spin
-        self.T_spin      = eval(config.get("physical","T_spin"))
-        
         
         # Clip paramater
         self.clip        = config.getfloat("integrator","clip")
