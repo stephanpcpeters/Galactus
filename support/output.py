@@ -4,6 +4,7 @@ import pylab
 import pyfits
 from mainmodel import get_maxr
 import functions
+import boundaries
 from numpy import *
 from os.path import exists
 from os import system
@@ -100,7 +101,7 @@ def plot_moment2(T, galaxy):
     return
       
 
-def plot_errorprogression(error, galaxy):
+def plot_errorprogression(error, galaxy, N):
     """Plot the progress of the fitting"""
 
     # Try to get the old errors
@@ -117,7 +118,7 @@ def plot_errorprogression(error, galaxy):
     if len(x) == 0:
         x.append( 0)
     else:
-        x.append(x[-1] + 1.0 / (len(galaxy.get_free_params()) + 1))
+        x.append(x[-1] + 1.0 / N)
 
 
     # Store to file
@@ -125,20 +126,19 @@ def plot_errorprogression(error, galaxy):
     f.write(repr([x,y]))
     f.close()
 
-    N = len(galaxy.get_free_params())
-
-    if (galaxy.fitting_counter % N) == 0:
+    if (len(y) % min([N,100])) == 0:
         # Clip annoyingly high nan masked points
         x = array(x)
         y = array(y)
         x = x[y < 1e42]
         y = y[y < 1e42]
-    
+        y = abs(y)
 
         # Plot
         pylab.clf()
 
-        pylab.semilogy(x,y)
+        pylab.plot(x,y)
+        pylab.axhline(min(y), color="black", linestyle="--")
         pylab.xlabel("iteration number")
         pylab.ylabel("error")
 
@@ -149,11 +149,11 @@ def plot_errorprogression(error, galaxy):
         pylab.close('all')
     return
 
-def plot_interpolated(galaxy):
+def plot_interpolated(galaxy, vupper_bound=None, vlower_bound=None):
     """Plot the interpolated functions"""
 
     if galaxy.output_radius_rotationcurve:
-        plot_radius_rotationcurve(galaxy)
+        plot_radius_rotationcurve(galaxy, vupper_bound, vlower_bound)
 
     if galaxy.output_radius_surfacedensity:
         plot_radius_surfacedensity(galaxy)
@@ -210,7 +210,7 @@ def plot_radius_warp(galaxy):
 
     return
 
-def plot_radius_rotationcurve(galaxy):
+def plot_radius_rotationcurve(galaxy, upper_bound=None, lower_bound=None):
 
     # Extract the rotation curve
     x = arange(0, get_maxr(galaxy), 0.1)
@@ -222,6 +222,10 @@ def plot_radius_rotationcurve(galaxy):
     #    exec(eval(galaxy.comparison_rotationcurve_function_raw))
     #    y_comparison = rotationcurve_function(x, galaxy.comparison_rotationcurve_free, galaxy.comparison_rotationcurve_fixed, galaxy.width/2.)
 
+    # Get the boundaries
+    if upper_bound is None or lower_bound is None:
+        bounds = boundaries.get_bounds_rotationcurve(galaxy)
+        upper_bound, lower_bound = bounds[0], bounds[1]
 
     # Scaling
     arcsec = galaxy.cell               
@@ -242,18 +246,28 @@ def plot_radius_rotationcurve(galaxy):
 
     if galaxy.rotationcurve_function in [3,4]:
         ax1.plot(arcsec*array(galaxy.rotationcurve_x),galaxy.rotationcurve_y)
+        ax1.plot(arcsec*array(galaxy.rotationcurve_x),upper_bound, color="black", linestyle="--")
+        ax1.plot(arcsec*array(galaxy.rotationcurve_x),lower_bound,color="black", linestyle="--")
+        
+        
+        
 
 
     # kpc / km/s
     ax2 = fig.add_subplot(111, sharey=ax1)
     ax2.plot(x*kpc, y,label="fit")
+    ax2.plot(kpc*array(galaxy.rotationcurve_x),upper_bound, color="black", linestyle="--")
+    ax2.plot(kpc*array(galaxy.rotationcurve_x),lower_bound, color="black", linestyle="--")
     if galaxy.comparison != False:
         ax2.plot(x*kpc,y_comparison,label="reference")
         pylab.legend(loc=4)
     ax2.set_xlabel("kpc")
     ax2.xaxis.set_label_position("top")
     ax2.xaxis.tick_top()
-
+    #[x0, x1, y0, y1] = ax2.axis()
+    #ax2.axis([0, kpc*galaxy.rotationcurve_x[-1], 0, y1])
+    #ax1.axis([0, arcsec*galaxy.rotationcurve_x[-1], 0, y1])
+    
 
     pylab.savefig("results/%s-rotationcurve.png" % galaxy.name)
     #pylab.savefig("results/%s-rotationcurve.eps" % galaxy.name)
