@@ -41,12 +41,12 @@ def get_bounds(galaxy):
     bounds = []
         
     if galaxy.shift_x_free:
-        upper = upper + [galaxy.shift_x + 4]
-        lower = lower + [galaxy.shift_x - 4]
+        upper = upper + [galaxy.shift_x + 2.0]
+        lower = lower + [galaxy.shift_x - 2.0]
 
     if galaxy.shift_y_free:
-        upper = upper + [galaxy.shift_y + 4]
-        lower = lower + [galaxy.shift_y - 4]
+        upper = upper + [galaxy.shift_y + 2.0]
+        lower = lower + [galaxy.shift_y - 2.0]
 
     if galaxy.v_sys_free:
         upper = upper + [galaxy.v_sys_bounds[1]]
@@ -84,9 +84,12 @@ def get_bounds(galaxy):
         upper = upper + [100, 0, 0]
 
     if galaxy.surfacedensity_function == 4:
-        upper   = upper + list(ones(len(galaxy.surfacedensity_y)) * 100)
-        lower   = lower + list(zeros(len(galaxy.surfacedensity_y)))
-
+	if galaxy.T_spin is None:
+	        upper   = upper + list(ones(len(galaxy.surfacedensity_y)) * 20)
+        	lower   = lower + list(zeros(len(galaxy.surfacedensity_y)))
+	else:
+		upper = upper + list(ones(len(galaxy.surfacedensity_y))*100)
+		lower = lower + list(zeros(len(galaxy.surfacedensity_y)))
     if galaxy.halolag_function == 2:
         upper = upper + [5]
         lower = lower + [0]
@@ -146,7 +149,7 @@ def get_bounds_rotationcurve(galaxy):
     # Create the meshgrid
     plane_xx, plane_vv = meshgrid(axis_x, axis_v)
     plane_xa = abs(plane_xx)
-
+    
     # Flip one side so the velocity is in the same direction on both sides
     plane_vv[plane_xx <= 0] = -1*plane_vv[plane_xx <= 0]
     del plane_xx
@@ -208,9 +211,9 @@ def get_bounds_rotationcurve(galaxy):
             bounds2.append(amax(plane_vv)/2)
             
     
-
-    # Diagnostic plot
     """
+    # Diagnostic plot
+    from numpy import array
     import pylab
     if galaxy.PA_free > -90 and galaxy.PA_free < 90:
         testset = -1*array(testset)
@@ -221,8 +224,8 @@ def get_bounds_rotationcurve(galaxy):
     pylab.plot(array(testset[1:])*galaxy.cell, -1*array(bounds1))
     pylab.colorbar()
     pylab.title("Boundaries in v_rot")
-    pylab.show()"""
-#    raise SystemExit
-    
+    pylab.show()
+    raise SystemExit
+    """
     return bounds1, bounds2
     
