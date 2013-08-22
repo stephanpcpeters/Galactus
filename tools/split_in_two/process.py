@@ -110,6 +110,7 @@ def getleft(parameterfile):
     galaxy.inclination_function = 1
     galaxy.inclination_bounds = (87.0, 90.0)
     galaxy.PA_bounds = (178.0, 182.0)
+    galaxy.accuracy = 3.0
 
     galaxy.save_ini("galaxies/%s-left.ini" % name)
 
@@ -208,6 +209,7 @@ def getright(parameterfile):
     galaxy.inclination_function = 1
     galaxy.inclination_bounds = (87.0, 90.0)
     galaxy.PA_bounds = (178.0, 182.0)
+    galaxy.accuracy = 3.0
     galaxy.save_ini("galaxies/%s-right.ini" % name)
     return
 
