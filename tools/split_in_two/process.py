@@ -23,7 +23,6 @@ def getleft(parameterfile):
 
     # Get the galaxy parametesr
     galaxy = parameters.Galaxy(parameterfile)
-    galaxy = all_to_spline(galaxy)
 
     galaxy = functions.velocitydispersion_free_to_fixed(galaxy)
 
@@ -34,14 +33,15 @@ def getleft(parameterfile):
 
     # Set fitting functions to fixed
     galaxy.shift_y_free     = False
-    galaxy.v_sys_free       = True
-    galaxy.shift_x_free     = True
+    galaxy.v_sys_free       = False
+    galaxy.shift_x_free     = False
     galaxy.v_sys_bounds     = ( galaxy.v_sys - galaxy.v_cube_delta / 2., \
                                    galaxy.v_sys + galaxy.v_cube_delta / 2.)
 
     # Create the r axis
-    r = arange(data.shape[2]) - data.shape[2]/2 - galaxy.shift_y
+    r = arange(data.shape[2]) - data.shape[2]//2 - galaxy.shift_y
     rold = r[0]
+
     # Find left hand side
     r0 = None
     for ri, val in enumerate(r):
@@ -54,11 +54,11 @@ def getleft(parameterfile):
 
     # Select the data
     if not r0 is None:
-        left = data[:, :, :r0+1]
-        r = arange(left.shape[2]) - left.shape[2]/2  - galaxy.shift_y
+        left = data[:, :, :r0+2]
+        r = arange(left.shape[2]) - left.shape[2]//2  - galaxy.shift_y
         rnew = r[0]
         galaxy.shift_y += rnew - rold    
-        r = arange(left.shape[2]) - left.shape[2]/2  - galaxy.shift_y
+        r = arange(left.shape[2]) - left.shape[2]//2  - galaxy.shift_y
         pyfits.writeto("galaxies/%s-left.fits" % name, left, header, clobber=True)
         system("gzip galaxies/%s-left.fits" % name)
         image = ["galaxies/%s-left.fits.gz" % name] 
@@ -67,14 +67,14 @@ def getleft(parameterfile):
         if len(galaxy.image) > 1:
             for i, imagename in enumerate(galaxy.image[1:]):
                 obj = pyfits.open(imagename)[0]
-                obj.data = obj.data[:, :, :r0+1]
+                obj.data = obj.data[:, :, :r0+2]
                 obj.writeto("galaxies/%s-left-%s.fits" % (name, i), clobber=True)
                 image.append("galaxies/%s-left-%s.fits.gz" % (name, i))
                 system("gzip galaxies/%s-left-%s.fits" % (name,i))
 
         if galaxy.maskname != "":
             obj_mask = pyfits.open(galaxy.maskname)[0]
-            pyfits.writeto("galaxies/%s-left-masked.fits" % name, obj_mask.data[:, :, :r0+1], obj_mask.header, clobber=True)
+            pyfits.writeto("galaxies/%s-left-masked.fits" % name, obj_mask.data[:, :, :r0+2], obj_mask.header, clobber=True)
             system("gzip galaxies/%s-left-masked.fits" % name)
             galaxy.maskname = "galaxies/%s-left-masked.fits.gz" % name
         else:
@@ -83,7 +83,7 @@ def getleft(parameterfile):
             
         if galaxy.boundariesname != "":
             obj_mask = pyfits.open(galaxy.boundariesname)[0]
-            pyfits.writeto("galaxies/%s-left-boundaries.fits" % name, obj_mask.data[:, :, :r0+1], obj_mask.header, clobber=True)
+            pyfits.writeto("galaxies/%s-left-boundaries.fits" % name, obj_mask.data[:, :, :r0+2], obj_mask.header, clobber=True)
             system("gzip galaxies/%s-left-boundaries.fits" % name)
             galaxy.boundariesname = "galaxies/%s-left-boundaries.fits.gz" % name
         else:
@@ -101,8 +101,13 @@ def getleft(parameterfile):
     galaxy.warp_theta_bounds = (0, 2*pi)
     galaxy.image = image
 
-    galaxy.PA_function = 2
-    galaxy.inclination_function = 2
+    galaxy.PA_function = 1
+
+    galaxy.boundariesname = "galaxies/%s-left-boundaries.fits.gz" % name
+    galaxy.maskname = "galaxies/%s-left-boundaries.fits.gz" % name
+    galaxy.image = ["galaxies/%s-left-boundaries.fits.gz" % name]
+    galaxy.velocitydispersion_function = 4
+    galaxy.inclination_function = 1
     galaxy.inclination_bounds = (87.0, 90.0)
     galaxy.PA_bounds = (178.0, 182.0)
 
@@ -115,7 +120,6 @@ def getright(parameterfile):
 
     # Get the galaxy parametesr
     galaxy = parameters.Galaxy(parameterfile)
-    galaxy = all_to_spline(galaxy)
 
     galaxy = functions.velocitydispersion_free_to_fixed(galaxy)
 
@@ -127,8 +131,8 @@ def getright(parameterfile):
 
     # Set fitting functions to fixed
     galaxy.shift_y_free     = False
-    galaxy.v_sys_free       = True
-    galaxy.shift_x_free     = True
+    galaxy.v_sys_free       = False
+    galaxy.shift_x_free     = False
     galaxy.v_sys_bounds     = ( galaxy.v_sys - galaxy.v_cube_delta / 2., \
                                    galaxy.v_sys + galaxy.v_cube_delta / 2.)
 
@@ -196,8 +200,12 @@ def getright(parameterfile):
     galaxy.warp_theta_bounds = (0, 2*pi)
     galaxy.image = image
 
-    galaxy.PA_function = 2
-    galaxy.inclination_function = 2
+    galaxy.boundariesname = "galaxies/%s-right-boundaries.fits.gz" % name
+    galaxy.maskname = "galaxies/%s-right-boundaries.fits.gz" % name
+    galaxy.image = ["galaxies/%s-right-boundaries.fits.gz" % name]
+    galaxy.velocitydispersion_function = 4
+    galaxy.PA_function = 1
+    galaxy.inclination_function = 1
     galaxy.inclination_bounds = (87.0, 90.0)
     galaxy.PA_bounds = (178.0, 182.0)
     galaxy.save_ini("galaxies/%s-right.ini" % name)
@@ -211,10 +219,10 @@ def process(parameterfile):
 
     return
 
-filenames = "ESO115-G021.ini  ESO138-G014.ini  ESO146-G014.ini  ESO274-G001.ini  IC2531.ini  IC5052.ini  IC5249.ini  UGC7321.ini".split()
+#filenames = "ESO115-G021.ini  ESO138-G014.ini  ESO146-G014.ini  ESO274-G001.ini  IC2531.ini  IC5052.ini  IC5249.ini  UGC7321.ini".split()
 
-filenames = "test01-fitting.ini  test02-fitting.ini  test03-fitting.ini".split()
-#filenames = ["UGC7321.ini"]
+#filenames = "test01-fitting.ini  test02-fitting.ini  test03-fitting.ini".split()
+filenames = ["UGC7321.ini"]
 
 for filename in filenames:
     process("results/%s" % filename)
