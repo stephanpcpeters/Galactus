@@ -10,12 +10,14 @@ from spline import all_to_spline
 from os import system
 import functions
 import pylab
+from leastsqbounds import leastsqbound
 from openopt import *
 import boundaries
 import mainmodel
 import masks
 from numpy import sum as sum2
-from numpy import isnan, arange, amax, float64, array
+import numpy.random
+from numpy import isnan, arange, amax, float64, array, ones, sqrt
 from openopt import GLP
 
 
@@ -71,6 +73,11 @@ def plot_error_channels(model, real, galaxy, noise):
 
 def plot_error_PV(data, temperature, galaxy):
     """Plot the PV diagrams from the model, the data and the difference"""
+    
+    # Mask the data
+    m = galaxy.mask_fitting != 1
+    data[m] = 0
+    temperature[m] = 0
 
     # Get the PV diagrams
     pv_real  = sum2(data, axis=1)
@@ -162,7 +169,7 @@ def plot_error_PV(data, temperature, galaxy):
 
 
     
-def determine_error(temperature, galaxy):
+def determine_error(temperature, galaxy, PV_fit = False):
     """Determine the error"""
 
     # User output
@@ -178,29 +185,49 @@ def determine_error(temperature, galaxy):
         data = galaxy.referenceimage[i].copy()
 
         # Mask the data if needed
-        if galaxy.mask_fitting == None:
-	    print "> Error based on entire cube"
-            error = data - temperature[i]
+        if PV_fit:
+            if galaxy.mask_fitting == None:
+                print "> Error based on entire cube, PV mode"
+                error = sum(data, axis=1) - sum(temperature[i], axis=1)
+            else:
+                print "> Error based on fitting mask, PV mode"
+                m = galaxy.mask_fitting != 1
+                a = data.copy()
+                a[m] = 0
+                b = temperature[i].copy()
+                b[m] = 0
+                error = sum2(a, axis=1) - sum2(b, axis=1)
+                del m
         else:
-            print "> Error based on fitting mask"
-            m = galaxy.mask_fitting == 1
-            error = data[m] - temperature[i][m]
-            del m
+            if galaxy.mask_fitting == None:
+                print "> Error based on entire cube"
+                error = data -temperature[i]
+            else:
+                print "> Error based on fitting mask, full cube"
+                m = galaxy.mask_fitting != 1
+                a = data.copy()
+                a[m] = 0
+                b = temperature[i].copy()
+                b[m] = 0
+                error = a - b
+                del m
+            
         
         error[isnan(error)] = 0
 
         # Divide by the noise
         if galaxy.noise[i] > 0:
-            error = error / galaxy.noise[i]
+            error = error / galaxy.unsmeared_noise / sqrt(2.)
+
     
     
         # Check if the error improved. If so, you will want to plot
-        errorsum += list(abs(error.flatten()**2)) # was **2
+        errorsum += list(abs(error.flatten())) # was **2
         del data, error
 
     if sum2(errorsum) < galaxy.error:
         print "IMPROVED!"
-        galaxy.error = sum2(errorsum)
+        galaxy.error = sum2(array(errorsum)**2)
         galaxy.plotresults = True
 
 
@@ -218,7 +245,7 @@ def determine_error(temperature, galaxy):
 
             for i in arange(len(galaxy.image)):
                 
-                galaxy.name = "%s-%.1f" % (name, galaxy.beam[i])
+                #galaxy.name = "%s-%.1f" % (name, galaxy.beam[i])
                 
                 plot_error(array(temperature[i], dtype=float64), \
                                array(galaxy.referenceimage[i].copy(), dtype=float64), galaxy, galaxy.noise[i])
@@ -251,6 +278,7 @@ def error_array(free_params, *args):
 
     # Recover galaxy
     galaxy = args[0]
+    PV_fit = args[2]
     galaxy.phase = text
 
     # Re-encode the new variables from the fitter
@@ -260,11 +288,12 @@ def error_array(free_params, *args):
     atoms, temperature = mainmodel.model(galaxy)    
     
     # Calculate the error    
-    error = determine_error(temperature, galaxy)
+    error = determine_error(temperature, galaxy, PV_fit)
     print "> Error: %s\n" % sum2(error**2)
 
     # Plot the error progression
-    plot_errorprogression(sum2(error**2), galaxy)
+    plot_errorprogression(sum2(error**2), galaxy, \
+                               len(galaxy.get_free_params()))
 
     # Catch NaN
     temperature[0][isnan(temperature[0])] = 0
@@ -299,7 +328,6 @@ def error_array(free_params, *args):
 #        galaxy.name = name
 
 
-    galaxy.error = sum2(error**2)
     print "Error consists of %s parts" % len(error)    
 
     return error
@@ -307,11 +335,11 @@ def error_array(free_params, *args):
 
 def error_sum(free_params, *args):
     """Returns a single value: sum( error_array()**2 )"""
-    result = float64(sum2(error_array(free_params, *args)**2))
+    result = sum2(error_array(free_params, *args)**2)
     return result
 
 
-def fit_phase1(galaxy):
+def fit_phase1(galaxy, PV_fit = False):
     """ First interpolated parameters fit. 
 
     We fit the rotationcurve and the surface density here"""
@@ -321,15 +349,39 @@ def fit_phase1(galaxy):
     galaxy.fitting_counter = 0
     galaxy.error = 1e40
     
+    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
+
+
+    a = array(galaxy.get_free_params())
+    u = array(upper_bound)
+    l = array(lower_bound)
+
+    for i, value in enumerate(a):
+        if value >= u[i]:
+            print "Bad upper bound"
+            a[i] = (u[i] - l[i]) / 2. + l[i]
+        if value <= l[i]:
+            print "Bad under bound"
+            a[i] = (u[i] - l[i]) / 2. + l[i]
+            
+            
+
+
+    
 
     # Fit the data using the initial functions
-    result = leastsq(error_array,  galaxy.get_free_params(), \
-                        args=(galaxy, "WHOLE")) 
+    """result = leastsq(error_array, a, \
+                        args=(galaxy, "LEASTSQ_NOBOUNDS"), maxfev=300000)"""
+    result = leastsqbound(error_array, a, bounds=bounds, \
+                        args=(galaxy, "LEASTSQ_BOUNDS", PV_fit),full_output=1, \
+                              maxfev=len(galaxy.get_free_params()*1000))
     
     error = result[1]
 
     # Set that result
     galaxy.set_free_params(result[0])
+
+    print result
 
     return galaxy, error
 
@@ -349,7 +401,7 @@ def fit_phase2(galaxy):
 
     # Fit the data using the initial functions
     result = fmin_l_bfgs_b(error_sum,  galaxy.get_free_params(), \
-                        args=(galaxy, "WHOLE"), iprint=0, \
+                        args=(galaxy, "PHASE2"), iprint=0, \
                                approx_grad=True, bounds=bounds, \
                                maxfun=maxcount, m=50) 
     
@@ -409,8 +461,8 @@ def fit_phase4(galaxy):
     problem = GLP(error_sum, galaxy.get_free_params(),  \
                       maxNonSuccess=10000, mutationrate=0.2,\
                       lb=lower_bound, ub=upper_bound,  maxFunEvals = 1e8,\
-                      args=(galaxy,"Velocity dispersion free, particle swarm"), maxIter=10000, size=len(galaxy.get_free_params()))
-    time = 3600 * 24 * 8 # one month.. :(
+                      args=(galaxy,"Particle swarming"), maxIter=10000, size=len(galaxy.get_free_params()))
+    time = 3600 * 1 # one month.. :(
     result = problem.solve(solver, maxTime=time, \
                                useStopByException = False)
     galaxy.set_free_params(result.xf)
@@ -472,13 +524,13 @@ def fit_phase5(galaxy, method = "TNC"):
 
 
 
-def perform_fitting(galaxy):
+def perform_fitting(galaxy, PV_fit=False):
     """Fit the model"""
     # Placeholders
     error1, error2, error3, error4, error5, error6 = 0, 0, 0, 0, 0, 0
 
     # Clean up old error progress file
-    system("rm -f results/%s-errors.txt" % galaxy.name)
+    #system("rm -f results/%s-errors.txt" % galaxy.name)
 
     # Some plotting output
     plot_interpolated(galaxy) 
@@ -492,10 +544,8 @@ def perform_fitting(galaxy):
     galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
     galaxy.maxr = None
 
-    galaxy = all_to_spline(galaxy)
-    galaxy.shift_y_free = True
-    galaxy.shift_x_free = True
 
+    """
     # Determine fitting on the fact if we are half/whole
     if galaxy.halforwhole == "half":
 
@@ -509,8 +559,9 @@ def perform_fitting(galaxy):
         # Phase 2
         
         galaxy, error = fit_phase1(galaxy)
-        #galaxy, error = fit_phase3(galaxy)
+        #galaxy, error = fit_phase3(galaxy)"""
 
+    galaxy, error = fit_phase1(galaxy, PV_fit)
 
 
 
@@ -519,5 +570,5 @@ def perform_fitting(galaxy):
     
     say("My job here is done", color="highlightedmagenta")
 
-    return galaxy, error
+    return galaxy
 
