@@ -12,6 +12,9 @@ galaxies/*-right*
 .nfs*
 tools/maskmaker/*fits.gz
 tools/maskmaker/*.XY
+tools/regrid_to_FWHM/*.fits.gz
+tools/regrid_to_FWHM/*.fits
+tools/regrid_to_FWHM/*.mir
 galaxies/ESO*
 galaxies/IC*
 galaxies/tests/*right*
