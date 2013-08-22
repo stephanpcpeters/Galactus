@@ -115,4 +115,4 @@ def integrate(density, v_obs, sigma , v_min, v_n, v_delta, \
     if galaxy.T_spin is None:
         return _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy, verbose=verbose)
     else:
-        return _integrate_withabsorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy)
+        return _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy)
