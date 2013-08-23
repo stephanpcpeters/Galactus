@@ -225,8 +225,9 @@ def process(parameterfile):
 
 #filenames = "test01-fitting.ini  test02-fitting.ini  test03-fitting.ini".split()
 filenames = ["UGC7321.ini"]
+filenames = ["ESO138-G014.ini"]
 
-for filename in filenames:
+for filename in sys.argv[1:]:
     process("results/%s" % filename)
 
 
