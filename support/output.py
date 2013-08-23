@@ -104,14 +104,8 @@ def plot_moment2(T, galaxy):
 def plot_errorprogression(error, galaxy, N):
     """Plot the progress of the fitting"""
 
-    # Try to get the old errors
-    try:
-        olderrors = eval(open("results/%s-errors.txt" % galaxy.name).read())
-    except:
-        olderrors = [[],[]]
-        pass
-
-    x,y = olderrors
+    # Get the errors
+    x,y = galaxy.error_progression
 
     # Append the errors
     y.append(error)
@@ -119,12 +113,14 @@ def plot_errorprogression(error, galaxy, N):
         x.append( 0)
     else:
         x.append(x[-1] + 1.0 / N)
-
+    
+    galaxy.error_progression = [x, y]
 
     # Store to file
-    f = open("results/%s-errors.txt" % galaxy.name,"w")
-    f.write(repr([x,y]))
-    f.close()
+    if (len(x) % 250) == 0:
+        f = open("results/%s-errors.txt" % galaxy.name,"w")
+        f.write(repr([x,y]))
+        f.close()
 
     if (len(y) % min([N,100])) == 0:
         # Clip annoyingly high nan masked points
@@ -147,7 +143,7 @@ def plot_errorprogression(error, galaxy, N):
         #pylab.savefig("results/%s-errors.pdf" % galaxy.name)
 
         pylab.close('all')
-    return
+    return galaxy
 
 def plot_interpolated(galaxy, vupper_bound=None, vlower_bound=None):
     """Plot the interpolated functions"""

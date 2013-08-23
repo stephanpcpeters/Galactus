@@ -225,9 +225,9 @@ def determine_error(temperature, galaxy, PV_fit = False):
         errorsum += list(abs(error.flatten())) # was **2
         del data, error
 
-    if sum2(errorsum) < galaxy.error:
+    if sum2(errorsum) < galaxy.best_error:
         print "IMPROVED!"
-        galaxy.error = sum2(array(errorsum)**2)
+        galaxy.best_error = sum2(array(errorsum)**2)
         galaxy.plotresults = True
 
 
@@ -292,7 +292,7 @@ def error_array(free_params, *args):
     print "> Error: %s\n" % sum2(error**2)
 
     # Plot the error progression
-    plot_errorprogression(sum2(error**2), galaxy, \
+    galaxy = plot_errorprogression(sum2(error**2), galaxy, \
                                len(galaxy.get_free_params()))
 
     # Catch NaN
@@ -347,7 +347,6 @@ def fit_phase1(galaxy, PV_fit = False):
     
     # Fit the data
     galaxy.fitting_counter = 0
-    galaxy.error = 1e40
     
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
 
@@ -381,7 +380,6 @@ def fit_phase1(galaxy, PV_fit = False):
     # Set that result
     galaxy.set_free_params(result[0])
 
-    print result
 
     return galaxy, error
 
@@ -392,7 +390,6 @@ def fit_phase2(galaxy):
 
     # Fit the data
     galaxy.fitting_counter = 0
-    galaxy.error = 1e40
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
     scales = boundaries.get_scales(galaxy)
 
@@ -421,7 +418,6 @@ def fit_phase3(galaxy):
 
     # Fit the data
     galaxy.fitting_counter = 0
-    galaxy.error = 1e40
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
     scales = boundaries.get_scales(galaxy)
     
@@ -450,7 +446,6 @@ def fit_phase4(galaxy):
 
     # Fit the data
     galaxy.fitting_counter = 0
-    galaxy.error = 1e40
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
     scales = boundaries.get_scales(galaxy)
     
@@ -498,7 +493,6 @@ def fit_phase5(galaxy, method = "TNC"):
 
     # Fit the data
     galaxy.fitting_counter = 0
-    galaxy.error = 1e40
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
     scales = boundaries.get_scales(galaxy)
     
@@ -531,6 +525,8 @@ def perform_fitting(galaxy, PV_fit=False):
 
     # Clean up old error progress file
     #system("rm -f results/%s-errors.txt" % galaxy.name)
+
+    galaxy.best_error = 1e99
 
     # Some plotting output
     plot_interpolated(galaxy) 

@@ -852,6 +852,10 @@ class Galaxy:
         if not filename is None:
             self.parse_ini(filename)
 
+	# Errors
+	self.error_progression = [[],[]]
+	self.best_error = None
+
         # Initial values
         self.maxr = None
         self.mask_fitting = None

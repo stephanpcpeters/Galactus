@@ -76,11 +76,8 @@ def lnprob(internal_params, galaxy, i2e, nwalkers, bounds, upper_bound, lower_bo
     error = 1
     prob  = 0.5*sum2(-(a-b)**2/galaxy.unsmeared_noise**2)
 
-    # Error progress
-    probs = array(numpy.load("results/%s-errors.npy" % galaxy.name))
-
     # Save if this was an improvement
-    if (len(probs) > 0) and (probs[isnan(probs)==False].max() < prob):
+    if (galaxy.best_error < prob):
         say("High-score!", "highlightedblue")
 
         print "> Saving ini file"
@@ -99,18 +96,10 @@ def lnprob(internal_params, galaxy, i2e, nwalkers, bounds, upper_bound, lower_bo
         #save_intensities(temperature[0].copy(), galaxy)
 
         galaxy.name = name
-
-
-    # Add current error
-    probs = list(probs)
-    probs.append(prob)
-
-    # Save back
-    numpy.save("results/%s-errors.npy" % galaxy.name, array(probs))
+        galaxy.best_error = prob
 
     # Plot the error progression
-    plot_errorprogression(-prob, galaxy, nwalkers)
-
+    galaxy = plot_errorprogression(-prob, galaxy, nwalkers)
 
     # User output
     say("\nError        %.4f" %  error, "highlightedgreen")
@@ -125,14 +114,12 @@ def perform_bayesian(galaxy, PV_fit = False):
     # Starting stuff
     plot_interpolated(galaxy) 
     galaxy.phase = "mcmc"
+    galaxy.best_error = 1e99
 
     # Apply the masks
     galaxy.mask_fitting = masks.get_mask_from_maskedcube(galaxy)
     galaxy = masks.convert_fittingmask_to_VXYmask(galaxy)
     galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
-
-    # Error progression
-    numpy.save("results/%s-errors.npy" % galaxy.name, array([]))
 
     # Get the parameters
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
@@ -142,7 +129,7 @@ def perform_bayesian(galaxy, PV_fit = False):
     lower_bound = array(lower_bound)
 
     # Set up all the walkers
-    nwalkers = ((len(scales)*2) // 2 )*2
+    nwalkers = ((len(scales)*2) // 2 )*4
     say("Numbers of walkers: %s" % nwalkers, color="highlightedblue")
    
     # Initial result from previous fits
