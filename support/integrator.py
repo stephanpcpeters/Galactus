@@ -83,32 +83,6 @@ def _integrate_withabsorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy,
 
 
 
-def _integrate_withabsorption_old(density, v_obs, sigma, cm_per_pixel, mask, galaxy):
-    """Integrate the model assuming absorption"""
-
-    # Results folders
-    starttime = time.time()
-    tau          = zeros((galaxy.v_cube_N, density.shape[0], density.shape[1]), dtype=float128)
-    temperatures = zeros((galaxy.v_cube_N, density.shape[0], density.shape[1]), dtype=float128)
- 
-
-    # Get tau 
-    # TAU IS REFERENCED HERE, THIS IS NOT HOW PYTHON SHOULD BEHAVE!
-    # HOWEVER IT IS EXPECTED! NO WORRIES
-    print "> Calculating absorption tau"
-    integrator2.integrate_tau(density * cm_per_pixel / galaxy.accuracy, v_obs, sigma, galaxy.v_cube_min, \
-                                  galaxy.v_cube_N, galaxy.v_cube_delta, cm_per_pixel/galaxy.accuracy, \
-                                  galaxy.T_spin * ones(density.shape), tau, temperatures, mask)
-    print "  %.2f seconds" % (time.time() - starttime)
-
-    # Visible mass and missing mass
-    visible_atoms = temperatures * 1.8127107276220861e+18 * cm_per_pixel**2
-    #temperatures  = temperatures / galaxy.v_cube_delta
-    del tau, starttime
-
-    return visible_atoms, temperatures
-
-
 
 
 
@@ -119,4 +93,4 @@ def integrate(density, v_obs, sigma , v_min, v_n, v_delta, \
     if galaxy.T_spin is None:
         return _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy, verbose=verbose)
     else:
-        return _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy)
+        return _integrate_with_absorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy)
