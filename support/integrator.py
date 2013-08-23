@@ -27,6 +27,8 @@ def _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, gal
    
     
     # Visible mass and missing mass
+    if verbose:
+        print "> Applying optically thin model"
     total_atoms   = total_atoms * cm_per_pixel**2
     temperatures = total_atoms / (1.8127107276220861e+18 * cm_per_pixel**2) / galaxy.v_cube_delta
     del mask
@@ -62,6 +64,8 @@ def _integrate_withabsorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy,
     tau = total_atoms / 1.8127107276220861e+18 / galaxy.v_cube_delta / galaxy.T_spin
 
     # Which gives us the observed temperatures
+    if verbose:
+        print "> Applying self-absorption model"
     temperatures = galaxy.T_spin * (1 - exp(-tau))
 
     # And from that we can get back to the total amount of atoms
