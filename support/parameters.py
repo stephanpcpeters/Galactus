@@ -272,6 +272,7 @@ class Galaxy:
         """Test all parameters and see if some can be fitted to the data"""
         
         if self.image == "":
+            print "Missing reference image!"
             return False
 
         test = self.inclination_free or self.shift_x_free or self.shift_y_free or self.PA_free or self.v_sys_free or \
