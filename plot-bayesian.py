@@ -4,7 +4,7 @@
 
 from support.parameters import Galaxy
 from sys import argv
-from numpy import load, std, mean, histogram2d, percentile, arange, array
+from numpy import load, std, mean, histogram2d, percentile, arange, array, median
 import pylab
 
 def findrange(names, keyword):
@@ -42,12 +42,12 @@ def plot_rotationcurve(galaxy, chain, result):
 
     # Figure out the percentiles
     for i in arange(a,b):
-        p5.append(percentile(chain[:, i], 5))
-        p95.append(percentile(chain[:, i], 95))
-        p10.append(percentile(chain[:, i], 10))
-        p90.append(percentile(chain[:, i], 90))
-        p75.append(percentile(chain[:, i], 75))
-        p25.append(percentile(chain[:, i], 25))
+        p5.append(percentile(chain[:, i],  50 - 99.73/2 ))
+        p95.append(percentile(chain[:, i], 50 + 99.73/2))
+        p10.append(percentile(chain[:, i], 50 - 95.45/2 ))
+        p90.append(percentile(chain[:, i], 50 + 95.45/2))
+        p75.append(percentile(chain[:, i], 50 - 68.27/2))
+        p25.append(percentile(chain[:, i], 50 + 68.27/2))
 
     # Convert to kpc
     x = [i*kpc for i in galaxy.rotationcurve_x]
@@ -59,12 +59,12 @@ def plot_rotationcurve(galaxy, chain, result):
     pylab.fill_between([0]+x, [0]+p5, [0]+p95, color="red", alpha=0.5)
     pylab.fill_between([0]+x, [0]+p10, [0]+p90, color="yellow", alpha=0.5)
     pylab.fill_between([0]+x, [0]+p25, [0]+p75, color="green", alpha=0.5)
-    pylab.plot([0]+x, [0]+list(best), lw=2, color="black")
+    #pylab.plot([0]+x, [0]+list(best), lw=2, color="black")
     pylab.xlabel("$r$ [kpc]")
     pylab.ylabel("$v_\mathrm{rot}$ [km/s]")
     pylab.title("rotation curve")
-    pylab.savefig("results/bayes-rotationcurve.pdf")
-    pylab.savefig("results/bayes-rotationcurve.png")
+    pylab.savefig("results/%s-bayes-rotationcurve.pdf" % galaxy.name)
+    pylab.savefig("results/%s-bayes-rotationcurve.png" % galaxy.name)
 
     return
 
@@ -75,6 +75,7 @@ def plot_velocitydispersion(galaxy, chain, result):
     kpc    = 1000 * galaxy.distance * 4.8481368111E-6 * 3.0856776e+21 * galaxy.cell * 3.24077649E-22
 
     # Get the range
+    print names
     a, b = findrange(names, "sigma")
 
     # Make sure we found all the required parameters
@@ -89,12 +90,12 @@ def plot_velocitydispersion(galaxy, chain, result):
 
     # Figure out the percentiles
     for i in arange(a,b):
-        p5.append(percentile(chain[:, i], 5))
-        p95.append(percentile(chain[:, i], 95))
-        p10.append(percentile(chain[:, i], 10))
-        p90.append(percentile(chain[:, i], 90))
-        p75.append(percentile(chain[:, i], 75))
-        p25.append(percentile(chain[:, i], 25))
+        p5.append(percentile(chain[:, i],  50 - 99.73/2 ))
+        p95.append(percentile(chain[:, i], 50 + 99.73/2))
+        p10.append(percentile(chain[:, i], 50 - 95.45/2 ))
+        p90.append(percentile(chain[:, i], 50 + 95.45/2))
+        p75.append(percentile(chain[:, i], 50 - 68.27/2))
+        p25.append(percentile(chain[:, i], 50 + 68.27/2))
 
     # Convert to kpc
     x = [i*kpc for i in galaxy.velocitydispersion_x]
@@ -106,12 +107,12 @@ def plot_velocitydispersion(galaxy, chain, result):
     pylab.fill_between(x, p5, p95, color="red", alpha=0.5)
     pylab.fill_between(x, p10, p90, color="yellow", alpha=0.5)
     pylab.fill_between(x, p25, p75, color="green", alpha=0.5)
-    pylab.plot(x, best, lw=2, color="black")
+    #pylab.plot(x, best, lw=2, color="black")
     pylab.title("velocity dispersion")
     pylab.xlabel("$r$ [kpc]")
     pylab.ylabel("$\\sigma$ [km/s]")
-    pylab.savefig("results/bayes-velocitydispersion.pdf")
-    pylab.savefig("results/bayes-velocitydispersion.png")
+    pylab.savefig("results/%s-bayes-velocitydispersion.pdf" % galaxy.name)
+    pylab.savefig("results/%s-bayes-velocitydispersion.png" % galaxy.name)
 
     return
 
@@ -136,12 +137,12 @@ def plot_flaring(galaxy, chain, result):
 
     # Figure out the percentiles
     for i in arange(a,b):
-        p5.append(percentile(chain[:, i], 5))
-        p95.append(percentile(chain[:, i], 95))
-        p10.append(percentile(chain[:, i], 10))
-        p90.append(percentile(chain[:, i], 90))
-        p75.append(percentile(chain[:, i], 75))
-        p25.append(percentile(chain[:, i], 25))
+        p5.append(percentile(chain[:, i],  50 - 99.73/2 ))
+        p95.append(percentile(chain[:, i], 50 + 99.73/2))
+        p10.append(percentile(chain[:, i], 50 - 95.45/2 ))
+        p90.append(percentile(chain[:, i], 50 + 95.45/2))
+        p75.append(percentile(chain[:, i], 50 - 68.27/2))
+        p25.append(percentile(chain[:, i], 50 + 68.27/2))
 
     # Figure out the optimal
     best = chain[result[result == min(result)][0] , :][a:b]
@@ -153,12 +154,12 @@ def plot_flaring(galaxy, chain, result):
     pylab.fill_between(x, kpc*2.3548201*array(p5), kpc*2.3548201*array(p95), color="red", alpha=0.5)
     pylab.fill_between(x, kpc*2.3548201*array(p10), kpc*2.3548201*array(p90), color="yellow", alpha=0.5)
     pylab.fill_between(x, kpc*2.3548201*array(p25), kpc*2.3548201*array(p75), color="green", alpha=0.5)
-    pylab.plot(x, kpc*2.3548201*array(best), lw=2, color="black")
+    #pylab.plot(x, kpc*2.3548201*array(best), lw=2, color="black")
     pylab.title("flaring")
     pylab.xlabel("$r$ [kpc]")
     pylab.ylabel("FWHM [kpc]")
-    pylab.savefig("results/bayes-flaring.pdf")
-    pylab.savefig("results/bayes-flaring.png")
+    pylab.savefig("results/%s-bayes-flaring.pdf" % galaxy.name)
+    pylab.savefig("results/%s-bayes-flaring.png" % galaxy.name)
 
 
     return
@@ -184,12 +185,12 @@ def plot_surfacedensity(galaxy, chain, result):
 
     # Figure out the percentiles
     for i in arange(a,b):
-        p5.append(percentile(chain[:, i], 5))
-        p95.append(percentile(chain[:, i], 95))
-        p10.append(percentile(chain[:, i], 10))
-        p90.append(percentile(chain[:, i], 90))
-        p75.append(percentile(chain[:, i], 75))
-        p25.append(percentile(chain[:, i], 25))
+        p5.append(percentile(chain[:, i],  50 - 99.73/2 ))
+        p95.append(percentile(chain[:, i], 50 + 99.73/2))
+        p10.append(percentile(chain[:, i], 50 - 95.45/2 ))
+        p90.append(percentile(chain[:, i], 50 + 95.45/2))
+        p75.append(percentile(chain[:, i], 50 - 68.27/2))
+        p25.append(percentile(chain[:, i], 50 + 68.27/2))
 
     # Figure out the optimal
     best = chain[result[result == min(result)][0] , :][a:b]
@@ -201,12 +202,12 @@ def plot_surfacedensity(galaxy, chain, result):
     pylab.fill_between(x, 1e20*array(p5), 1e20*array(p95), color="red", alpha=0.5)
     pylab.fill_between(x, 1e20*array(p10), 1e20*array(p90), color="yellow", alpha=0.5)
     pylab.fill_between(x, 1e20*array(p25), 1e20*array(p75), color="green", alpha=0.5)
-    pylab.plot(x, 1e20*array(best), lw=2, color="black")
+    #pylab.plot(x, 1e20*array(best), lw=2, color="black")
     pylab.title("surface density")
     pylab.xlabel("$r$ [kpc]")
     pylab.ylabel("column density [atoms/cm$^2$]")
-    pylab.savefig("results/bayes-columndensity.pdf")
-    pylab.savefig("results/bayes-columndensity.png")
+    pylab.savefig("results/%s-bayes-columndensity.pdf" % galaxy.name)
+    pylab.savefig("results/%s-bayes-columndensity.png" % galaxy.name)
 
     return
 
@@ -227,15 +228,15 @@ else:
 # Load the galaxy parameters
 galaxyname = argv[1]
 print "Loading data for galaxy %s" % galaxyname
-filename = "results/%s.ini" % galaxyname
+filename = "results/%s-left.ini" % galaxyname
 galaxy = Galaxy()
 galaxy.parse_ini(filename)
 
 # Load the chains
-chain   = load("results/UGC7321-left-chain.npy")# % galaxyname)
-result = load("results/UGC7321-left-results.npy")# % galaxyname)
-chain2   = load("results/UGC7321-right-chain.npy")# % galaxyname)
-result2 = load("results/UGC7321-right-results.npy")# % galaxyname)
+chain   = load("results/%s-right-chain.npy" % galaxyname)
+result = load("results/%s-right-results.npy" % galaxyname)
+chain2   = load("results/%s-left-chain.npy" % galaxyname)
+result2 = load("results/%s-left-results.npy" % galaxyname)
 
 chain = array(list(chain) + list(chain2))
 result = array(list(result) + list(result2))
