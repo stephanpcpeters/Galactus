@@ -119,9 +119,9 @@ def get_bounds_rotationcurve(galaxy):
     """Assume that the boundaries lie within the fitting mask!"""
 
     # Check if we have a mask
-    if galaxy.boundariesname == None:
-        bounds1 = zeros(len(galaxy.rotationcurve_fixed))
-        bounds2 = ones(len(galaxy.rotationcurve_fixed)) * galaxy.v_cube_N \
+    if galaxy.boundariesname == "None":
+        bounds1 = zeros(len(galaxy.rotationcurve_x))
+        bounds2 = ones(len(galaxy.rotationcurve_x)) * galaxy.v_cube_N \
             / 2 * galaxy.v_cube_delta 
         return bounds1, bounds2
 

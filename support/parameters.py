@@ -188,7 +188,7 @@ class Galaxy:
     def get_boundaries(self):
         """Get the boundariesmask"""
 
-        if self.boundariesname is None:
+        if self.boundariesname == "None":
             return ones(self.referenceimage[0].shape)
 
         if not self.mask_boundaries is None:
