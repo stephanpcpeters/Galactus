@@ -40,7 +40,7 @@ def _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, gal
 
 
 
-def _integrate_withabsorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy, verbose=True):
+def _integrate_with_absorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy, verbose=True):
     """Integrate the model assuming there IS absorption present. Not using a special radiative transfer."""
 
     # Important! Still has to be ported to the version below!
