@@ -4,6 +4,7 @@ This module only generates the kernel and then sends the actual data to
 the C++ beam2 module."""
 
 import time
+import astropy.nddata
 import beam2
 from numpy import arange, array, exp, ceil, zeros, sqrt, log, float128
 
@@ -19,7 +20,8 @@ def smooth_cube(cube, galaxy, fwhm, verbose=True):
     kernel = array([exp(-1 * i**2 / (2.*sigma**2)) for i in kernel])
     kernel = kernel / sum(kernel)
     kernel = array(kernel, dtype=float128)
-    
+            
+
     # Channels
     channels = arange(cube.shape[0])
 
