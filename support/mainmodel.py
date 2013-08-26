@@ -323,7 +323,6 @@ def model(galaxy, factor=1.0):
     del v_obs, sigma, mask
 
     # Smooth the beam
-    galaxy.beam = False
     smoothtemperatures = []
     if not galaxy.beam == False:
         for beamsize in galaxy.beam:
