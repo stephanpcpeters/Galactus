@@ -228,18 +228,21 @@ else:
 # Load the galaxy parameters
 galaxyname = argv[1]
 print "Loading data for galaxy %s" % galaxyname
-filename = "results/%s-left.ini" % galaxyname
+filename = "results/%s.ini" % galaxyname
 galaxy = Galaxy()
 galaxy.parse_ini(filename)
 
 # Load the chains
-chain   = load("results/%s-right-chain.npy" % galaxyname)
-result = load("results/%s-right-results.npy" % galaxyname)
-chain2   = load("results/%s-left-chain.npy" % galaxyname)
-result2 = load("results/%s-left-results.npy" % galaxyname)
+chain   = load("results/%s-chain.npy" % galaxyname)
+result = load("results/%s-results.npy" % galaxyname)
 
-chain = array(list(chain) + list(chain2))
-result = array(list(result) + list(result2))
+# Set up the free parameters again (HACK!)
+galaxy.shift_y_free = True
+galaxy.shift_x_free = True
+galaxy.PA_function = 2
+galaxy.inclination_function = 2
+galaxy.v_sys_free = True
+
 
 # Plot the Bayesian data and ask what part you want to use
 if position is None:
@@ -247,8 +250,10 @@ if position is None:
     pylab.plot(result)
     pylab.show()
     position = input("Position?> ")
-chain = chain[position:]
-result = abs(result[position:])
+
+
+chain = array(list(chain[position:]) )
+result = array(list(result[position:]) )
 
 # Plot the rotation curve
 if galaxy.rotationcurve_function == 4:
