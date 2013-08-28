@@ -116,11 +116,6 @@ def perform_bayesian(galaxy, PV_fit = False):
     galaxy.phase = "mcmc"
     galaxy.best_error = 1e99
 
-    # Apply the masks
-    galaxy.mask_fitting = masks.get_mask_from_maskedcube(galaxy)
-    galaxy = masks.convert_fittingmask_to_VXYmask(galaxy)
-    galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
-
     # Get the parameters
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
     scales = array(boundaries.get_scales(galaxy))
@@ -129,7 +124,7 @@ def perform_bayesian(galaxy, PV_fit = False):
     lower_bound = array(lower_bound)
 
     # Set up all the walkers
-    nwalkers = ((len(scales)*2) // 2 )*4
+    nwalkers = ((len(scales)*2) // 2 )*8
     say("Numbers of walkers: %s" % nwalkers, color="highlightedblue")
    
     # Initial result from previous fits
@@ -138,9 +133,11 @@ def perform_bayesian(galaxy, PV_fit = False):
     # Check boundaries for each item in p0
     for i in range(len(p0[0])):
         v = p0[0][i]
-        if (v <= lower_bound[i]) or (v >= upper_bound[i]):
+        if (v < lower_bound[i]) or (v > upper_bound[i]):
             m = (upper_bound[i]-lower_bound[i])/2.+lower_bound[i]
-            p0[0][i] = m
+            
+            print "Boundary violation", lower_bound[i], v, upper_bound[i], galaxy.get_free_names()[i]
+	    p0[0][i] = m
 
     # create function which convert between internal and external parameters
     i2e = leastsqbounds._internal2external_func(bounds)
@@ -151,7 +148,7 @@ def perform_bayesian(galaxy, PV_fit = False):
     
     # Now add a random component on top of that..
     for i in range(nwalkers-1):
-        t = i0[0] + (numpy.random.rand(len(i0[0])) - 0.5)*0.0001
+        t = i0[0] + (numpy.random.rand(len(i0[0])) - 0.5)*0.1
         i0 += [t]
         
 
@@ -160,7 +157,7 @@ def perform_bayesian(galaxy, PV_fit = False):
 
 
     # Run multiple times
-    size  = 1000
+    size  = 200
 
     sampler.run_mcmc(i0, size)
 

@@ -21,7 +21,6 @@ def __real_noise(data, beamsize, smeared_noise, galaxy):
     # Noise relation behaves linearly, so lets use that
     x0 = 0.1
     x1 = 45
-    
     y0 = std(f(x0, data.shape, beamsize, smeared_noise, galaxy))
     y1 = std(f(x1, data.shape, beamsize, smeared_noise, galaxy))
     

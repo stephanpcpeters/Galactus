@@ -225,7 +225,7 @@ def determine_error(temperature, galaxy, PV_fit = False):
         errorsum += list(abs(error.flatten())) # was **2
         del data, error
 
-    if sum2(errorsum) < galaxy.best_error:
+    if sum2(array(errorsum)**2) < galaxy.best_error:
         print "IMPROVED!"
         galaxy.best_error = sum2(array(errorsum)**2)
         galaxy.plotresults = True
@@ -324,7 +324,7 @@ def error_array(free_params, *args):
 #                plot_integratedprofile(temperature[i], galaxy)
 #            if galaxy.output_cube_intensity:
 #                save_intensities(temperature[i], galaxy)    
-        galaxy.plotresults = False
+    galaxy.plotresults = False
 #        galaxy.name = name
 
 
@@ -356,24 +356,23 @@ def fit_phase1(galaxy, PV_fit = False):
     l = array(lower_bound)
 
     for i, value in enumerate(a):
-        if value >= u[i]:
+        if value > u[i]:
             print "Bad upper bound"
             a[i] = (u[i] - l[i]) / 2. + l[i]
-        if value <= l[i]:
+        if value < l[i]:
             print "Bad under bound"
             a[i] = (u[i] - l[i]) / 2. + l[i]
             
             
+    galaxy.beam = False
 
-
-    
 
     # Fit the data using the initial functions
     """result = leastsq(error_array, a, \
                         args=(galaxy, "LEASTSQ_NOBOUNDS"), maxfev=300000)"""
     result = leastsqbound(error_array, a, bounds=bounds, \
                         args=(galaxy, "LEASTSQ_BOUNDS", PV_fit),full_output=1, \
-                              maxfev=len(galaxy.get_free_params()*1000))
+                              maxfev=len(galaxy.get_free_params()*100))
     
     error = result[1]
 
@@ -410,7 +409,7 @@ def fit_phase2(galaxy):
     return galaxy, error
 
 
-def fit_phase3(galaxy):
+def fit_phase3(galaxy, PV_fit=False):
     """ First interpolated parameters fit. 
 
     We fit the rotationcurve and the surface density here"""
@@ -424,8 +423,8 @@ def fit_phase3(galaxy):
 
     # Fit the data using the initial functions
     result = fmin_l_bfgs_b(error_sum,  galaxy.get_free_params(), \
-                        args=(galaxy, "Velocity dispersion fixed, BFGS"), iprint=0, \
-                               approx_grad=True, bounds=bounds, \
+                        args=(galaxy, "BFGS", PV_fit), iprint=0, \
+                               approx_grad=True,  bounds=bounds, \
                                 m=50) 
     
     error = result[1]
@@ -436,7 +435,7 @@ def fit_phase3(galaxy):
     return galaxy, error
 
 
-def fit_phase4(galaxy):
+def fit_phase4(galaxy, PV_fit=False):
     """ First interpolated parameters fit. 
 
     We fit the rotationcurve and the surface density here"""
@@ -456,8 +455,8 @@ def fit_phase4(galaxy):
     problem = GLP(error_sum, galaxy.get_free_params(),  \
                       maxNonSuccess=10000, mutationrate=0.2,\
                       lb=lower_bound, ub=upper_bound,  maxFunEvals = 1e8,\
-                      args=(galaxy,"Particle swarming"), maxIter=10000, size=len(galaxy.get_free_params()))
-    time = 3600 * 1 # one month.. :(
+                      args=(galaxy,"Particle swarming", PV_fit), maxIter=10000, size=len(galaxy.get_free_params()))
+    time = 3600 * 14 # one month.. :(
     result = problem.solve(solver, maxTime=time, \
                                useStopByException = False)
     galaxy.set_free_params(result.xf)
@@ -495,8 +494,6 @@ def fit_phase5(galaxy, method = "TNC"):
     galaxy.fitting_counter = 0
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
     scales = boundaries.get_scales(galaxy)
-    
-
     # Fit the data using the initial functions
     result = minimize(error_sum,  galaxy.get_free_params(), \
                           bounds = bounds, \
@@ -520,17 +517,14 @@ def fit_phase5(galaxy, method = "TNC"):
 
 def perform_fitting(galaxy, PV_fit=False):
     """Fit the model"""
-    # Placeholders
-    error1, error2, error3, error4, error5, error6 = 0, 0, 0, 0, 0, 0
 
-    # Clean up old error progress file
-    #system("rm -f results/%s-errors.txt" % galaxy.name)
-
+    # Best error
     galaxy.best_error = 1e99
 
     # Some plotting output
     plot_interpolated(galaxy) 
 
+   
     # Convert all to spline interpolation
     galaxy.maxr = None    
 
@@ -541,23 +535,9 @@ def perform_fitting(galaxy, PV_fit=False):
     galaxy.maxr = None
 
 
-    """
-    # Determine fitting on the fact if we are half/whole
-    if galaxy.halforwhole == "half":
-
-        # Phase 3 or 4
-        if galaxy.velocitydispersion_function == 3:
-            galaxy, error = fit_phase3(galaxy)
-        else:
-            galaxy, error = fit_phase4(galaxy)
-            
-    else:    
-        # Phase 2
-        
-        galaxy, error = fit_phase1(galaxy)
-        #galaxy, error = fit_phase3(galaxy)"""
-
-    galaxy, error = fit_phase1(galaxy, PV_fit)
+    galaxy, error = fit_phase3(galaxy, PV_fit)
+    
+#galaxy, error = fit_phase4(galaxy, PV_fit)
 
 
 
