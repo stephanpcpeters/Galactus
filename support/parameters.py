@@ -346,7 +346,11 @@ class Galaxy:
 
             for i in range(len(self.warp_r)):
                 self.warp_r[i] = parameters.pop()
+        
+        if self.uncertainty_free:
+            self.uncertainty = parameters.pop()
 
+        assert len(parameters) == 0, "Not all free parameters have been set!"
         return
 
     def get_free_params(self):
@@ -403,6 +407,8 @@ class Galaxy:
             builder = builder + self.warp_z
             builder = builder + self.warp_r
 
+        if self.uncertainty_free:
+            builder.append(self.uncertainty)
         return builder
 
     
@@ -460,6 +466,8 @@ class Galaxy:
             builder = builder + ["warp_z_%02d" % i for i in range(len(self.warp_z))]
             builder = builder + ["warp_r_%02d" % i for i in range(len(self.warp_r))]
 
+        if self.uncertainty_free:
+            builder.append("uncertainty")
         return builder
 
 
@@ -583,6 +591,9 @@ class Galaxy:
         config.set('physical','beam',"%s" % repr(self.beam))
         config.set('physical','dispersiontensor',"%s" % repr(self.dispersiontensor))
         config.set('physical','dispersiontensor_free',self.dispersiontensor_free)
+
+        config.set('physical', 'uncertainty', self.uncertainty)
+        config.set('physical', 'uncertainty_free', self.uncertainty)
 
 
 
@@ -786,6 +797,15 @@ class Galaxy:
         # Dispersiontensor
         self.dispersiontensor        = eval(config.get("physical","dispersiontensor")) 
         self.dispersiontensor_free   = config.getboolean("physical","dispersiontensor_free")
+        
+        # Uncertainty
+        try:
+            self.uncertainty         = config.getfloat("physical","uncertainty")
+            self.uncertainty_free    = config.getboolean("physical","uncertainty_free")
+        except:
+            self.uncertainty = 0.0
+            self.uncertainty_free = False
+            pass
 
 
         # Do we wish to plot intermediate results?
@@ -870,5 +890,9 @@ class Galaxy:
 	self.counter     = None    # How many iterations have we done?
 	self.savecounter = None    # How long ago have we save the best case?
 
+
+        # Uncertainty (for Bayesian fitting)
+        self.uncertainty = 0.0
+        self.uncertainty_free = False
 
         return

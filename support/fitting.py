@@ -17,7 +17,7 @@ import mainmodel
 import masks
 from numpy import sum as sum2
 import numpy.random
-from numpy import isnan, arange, amax, float64, array, ones, sqrt
+from numpy import log, isnan, arange, amax, float64, array, ones, sqrt
 from openopt import GLP
 
 
@@ -209,25 +209,21 @@ def determine_error(temperature, galaxy, PV_fit = False):
                 a[m] = 0
                 b = temperature[i].copy()
                 b[m] = 0
-                error = a - b
+                error =  0.5*((a-b)**2 / (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
+                                  + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))
                 del m
             
         
         error[isnan(error)] = 0
-
-        # Divide by the noise
-        if galaxy.noise[i] > 0:
-            error = error / galaxy.unsmeared_noise / sqrt(2.)
-
     
     
         # Check if the error improved. If so, you will want to plot
         errorsum += list(abs(error.flatten())) # was **2
         del data, error
 
-    if sum2(array(errorsum)**2) < galaxy.best_error:
+    if sum2(array(errorsum)) < galaxy.best_error:
         print "IMPROVED!"
-        galaxy.best_error = sum2(array(errorsum)**2)
+        galaxy.best_error = sum2(array(errorsum))
         galaxy.plotresults = True
 
 
@@ -289,10 +285,11 @@ def error_array(free_params, *args):
     
     # Calculate the error    
     error = determine_error(temperature, galaxy, PV_fit)
-    print "> Error: %s\n" % sum2(error**2)
+    print "> Error:       %s\n" % sum2(error)
+    print "> Uncertainty: %s\n"   % galaxy.uncertainty
 
     # Plot the error progression
-    galaxy = plot_errorprogression(sum2(error**2), galaxy, \
+    galaxy = plot_errorprogression(sum2(error), galaxy, \
                                len(galaxy.get_free_params()))
 
     # Catch NaN
@@ -334,8 +331,8 @@ def error_array(free_params, *args):
 
 
 def error_sum(free_params, *args):
-    """Returns a single value: sum( error_array()**2 )"""
-    result = sum2(error_array(free_params, *args)**2)
+    """Returns a single value: sum( error_array())"""
+    result = sum2(error_array(free_params, *args))
     return result
 
 
