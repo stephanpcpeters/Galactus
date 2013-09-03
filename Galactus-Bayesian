@@ -1,0 +1,176 @@
+#!/usr/bin/python
+
+"""Main program for the data analysis"""
+
+from support.parameters import Galaxy
+from sys import argv
+from support.io import say
+from numpy.random import rand
+from support import spline
+from time import sleep
+from support.mainmodel import model
+from support.spline import *
+from support.output import save_opacity, save_intensities, save_atoms, \
+    plot_integratedprofile, plot_moment0, plot_moment1, plot_moment2,  \
+    plot_interpolated
+from os import system
+from support.fitting import perform_fitting, plot_error
+import support.bayesian2
+from numpy import float64, isnan, arange, array
+from support.output import save_intensities, save_atoms, \
+    plot_integratedprofile, plot_moment0, plot_moment1, plot_moment2,  \
+    plot_interpolated, plot_errorprogression
+from scipy.optimize import *
+from support.spline import all_to_spline
+from os import system
+import support.functions
+import pylab
+import support.boundaries
+import support.mainmodel
+import support.masks
+from support import masks
+from numpy import sum as sum2
+import numpy.random
+from numpy import isnan, arange, amax, float64, array, ones, sqrt, linspace
+
+do_fit = True
+
+# Test if the program was started with a model galaxy
+if len(argv) == 2:
+    # in that case use that file
+    parametersfile = argv[1]
+elif len(argv) == 1:
+    # otherwise go for the default
+    print "Please specify a .ini file to start with"
+    print "Usage: %s galaxies/file.ini" % argv[0]
+else:
+    parametersfile = argv[-1]
+    options = argv[1:-1]
+    if ("--no-fit" in options) or ("-N" in options):
+        do_fit = False
+
+
+
+# Initialize the galaxy parameters
+galaxy = Galaxy(parametersfile)
+
+# Figure out the unsmeared noise
+visible, Temperatures = model(galaxy)
+
+print "\n\n\n"
+say("Noise estimation was %.1f and is now %.1f" % (galaxy.noise[0], galaxy.unsmeared_noise), color="highlightedgreen")
+print "\n\n\n"
+
+sleep(3)
+
+galaxy.plotresults = False
+galaxy.dofit       = do_fit
+del parametersfile
+
+
+
+
+# Run once to get the unsmoothed noise values
+#galaxy.unsmeared_noise = galaxy.noise[0]
+
+
+# Check if we need to fit data. Do so if required
+name = galaxy.name
+system("rm -f results/%s-errors.txt" % galaxy.name)
+if galaxy.requires_fitting() and do_fit:  
+    """
+    # Set velocitydispersion to half the points
+    if len(galaxy.velocitydispersion_x) == len(galaxy.surfacedensity_x):
+        x = galaxy.velocitydispersion_x[::2]
+        y = galaxy.velocitydispersion_y[::2]
+        if galaxy.velocitydispersion_x[-1] != x[-1]:
+            galaxy.velocitydispersion_x = x + [galaxy.velocitydispersion_x[-1]]
+            galaxy.velocitydispersion_y = y + [galaxy.velocitydispersion_y[-1]]
+        else:
+            galaxy.velocitydispersion_x = x 
+            galaxy.velocitydispersion_y = y
+        say("Setting velocitydispersion to half the original points", "highlightedcyan")
+        sleep(2)
+
+    # Set flaring to half the points
+    if len(galaxy.flaring_x) == len(galaxy.surfacedensity_x):
+        x = galaxy.flaring_x[::2]
+        y = galaxy.flaring_y[::2]
+        if galaxy.flaring_x[-1] != x[-1]:
+            galaxy.flaring_x = x + [galaxy.flaring_x[-1]]
+            galaxy.flaring_y = y + [galaxy.flaring_y[-1]]
+        else:
+            galaxy.flaring_x = x 
+            galaxy.flaring_y = y
+        say("Setting flaring to half the original points", "highlightedcyan")
+        sleep(2)"""
+
+    # Set the masks
+    galaxy.mask_fitting = masks.get_mask_from_maskedcube(galaxy)
+    galaxy = masks.convert_fittingmask_to_VXYmask(galaxy)
+    galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
+    galaxy.maxr = None
+
+
+    # Set the parameters as free
+    galaxy.uncertainty_free = True    
+    galaxy.shift_x_free = True
+    galaxy.shift_y_free = True
+    galaxy.inclination_function = 2
+    galaxy.PA_function = 2
+    galaxy.v_sys_free = True
+
+    # Run MCMC
+    print "Going to Bayesian MCMC"
+    galaxy = support.bayesian2.perform_bayesian(galaxy, PV_fit = False)
+
+    
+
+raise SystemExit
+
+# Plot the interpolated stuff if desired
+if galaxy.requires_interpolated_plots():
+    plot_interpolated(galaxy)
+
+galaxy.print_parameters()
+
+# Run the model
+visible, Temperatures = model(galaxy)
+ 
+# Final diagnostic plot, for the fun of it
+if galaxy.requires_fitting() and do_fit:
+    galaxy.phase = "final"
+    plot_error(Temperatures[0], galaxy.referenceimage[0], galaxy, galaxy.noise[0])
+else:
+    galaxy.dofit = False
+
+# Catch any NaN (by smooth, not my fault)
+for T in Temperatures:
+    T[isnan(T)] = 0
+
+if galaxy.image != "":
+    galaxy.phase = "final"
+    plot_error(array(Temperatures[0], dtype=float64), \
+               array(galaxy.referenceimage[0].copy(), dtype=float64), \
+                   galaxy, galaxy.noise[0])
+# 
+
+# Save output cubes if desired
+if galaxy.output_cube_visible:
+    save_atoms(visible, galaxy,"visible")
+if galaxy.output_cube_intensity:
+    save_intensities(Temperatures[0], galaxy)
+
+# If desired, plot the integrated profile
+if galaxy.output_integratedprofile:
+    plot_integratedprofile(Temperatures[0], galaxy)
+
+# Moments?
+if galaxy.output_moment0:
+    plot_moment0(Temperatures[0], galaxy)
+if galaxy.output_moment1:
+    plot_moment1(Temperatures[0], galaxy)
+if galaxy.output_moment2:
+    plot_moment2(Temperatures[0], galaxy)
+
+
