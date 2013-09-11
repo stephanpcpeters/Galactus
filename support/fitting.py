@@ -188,7 +188,10 @@ def determine_error(temperature, galaxy, PV_fit = False):
         if PV_fit:
             if galaxy.mask_fitting == None:
                 print "> Error based on entire cube, PV mode"
-                error = sum(data, axis=1) - sum(temperature[i], axis=1)
+                #error = sum(data, axis=1) - sum(temperature[i], axis=1)
+                error =  0.5*((sum2(data, axis=1) - sum2(temperature[i], axis=1))**2 / \
+                                  (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
+                                  + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))
             else:
                 print "> Error based on fitting mask, PV mode"
                 m = galaxy.mask_fitting != 1
@@ -196,12 +199,17 @@ def determine_error(temperature, galaxy, PV_fit = False):
                 a[m] = 0
                 b = temperature[i].copy()
                 b[m] = 0
-                error = sum2(a, axis=1) - sum2(b, axis=1)
+                #error = sum2(a, axis=1) - sum2(b, axis=1)
+                error =  0.5*((sum2(a, axis=1) - sum2(b, axis=1))**2 / \
+                                  (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
+                                  + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))
                 del m
         else:
             if galaxy.mask_fitting == None:
                 print "> Error based on entire cube"
-                error = data -temperature[i]
+                #error = data -temperature[i]
+                error =  0.5*((data-temperature[i])**2 / (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
+                                  + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))
             else:
                 print "> Error based on fitting mask, full cube"
                 m = galaxy.mask_fitting != 1
