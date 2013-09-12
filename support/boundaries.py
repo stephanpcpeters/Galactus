@@ -132,7 +132,7 @@ def get_bounds_rotationcurve(galaxy):
     # Get the image
     data = galaxy.get_boundaries()[:, :, :]
 
-
+    print galaxy.boundariesname
 
     # The next part corrects the data for the right-hand side fit
     #  if there is a half integer slice, you also get part of the left-hand
@@ -141,7 +141,7 @@ def get_bounds_rotationcurve(galaxy):
   ##      data = data[:,:,1:-1]
 
     # Define the axis
-    axis_x = arange(data.shape[2]) - data.shape[2] / 2. - galaxy.shift_y 
+    axis_x = arange(data.shape[2]) - data.shape[2] // 2 - galaxy.shift_y 
     axis_v = arange(galaxy.v_cube_N) * galaxy.v_cube_delta + \
         galaxy.v_cube_min - galaxy.v_sys + galaxy.v_cube_delta/2
     
@@ -196,7 +196,7 @@ def get_bounds_rotationcurve(galaxy):
 
             mask = mask * (data_temp > 0)
 
-            v_interest = plane_vv.copy()[mask]
+            v_interest = abs(plane_vv.copy()[mask])
             """
             import pylab
             pylab.clf()
@@ -212,11 +212,11 @@ def get_bounds_rotationcurve(galaxy):
 
         else:
             bounds1.append(0)
-            bounds2.append(amax(plane_vv)/2)
-            
+            bounds2.append(amax(abs(plane_vv))/2)
+        
     
-    """
     # Diagnostic plot
+    """
     from numpy import array
     import pylab
     if galaxy.PA_free > -90 and galaxy.PA_free < 90:
@@ -229,7 +229,6 @@ def get_bounds_rotationcurve(galaxy):
     pylab.colorbar()
     pylab.title("Boundaries in v_rot")
     pylab.show()
-    raise SystemExit
-    """
+    raise SystemExit"""
     return bounds1, bounds2
     
