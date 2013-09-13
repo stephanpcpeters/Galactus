@@ -127,7 +127,7 @@ def perform_bayesian(galaxy, PV_fit = False):
     lower_bound = array(lower_bound)
 
     # Set up all the walkers
-    nwalkers = ((len(scales)*2) // 2 )*2
+    nwalkers = ((len(scales)*2) // 2 )*6
     say("Numbers of walkers: %s" % nwalkers, color="highlightedblue")
    
     # Initial result from previous fits
@@ -181,7 +181,7 @@ def perform_bayesian(galaxy, PV_fit = False):
 
 
     # Run multiple times
-    size  = 25
+    size  = 5
     sampler.run_mcmc(i0, size, lnprob0=lnprob0)
 
     # Save the pickle
@@ -219,7 +219,6 @@ def perform_bayesian(galaxy, PV_fit = False):
     except RuntimeError:
         print "Unable to calculate auto-correlation, probably too small"
     say("My job here is done", color="highlightedmagenta")
-    raise SystemExit
 
     return
 
