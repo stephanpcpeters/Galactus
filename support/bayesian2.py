@@ -12,6 +12,7 @@ from os.path import exists
 import functions
 import pylab
 from openopt import *
+import cPickle
 import boundaries
 import transforms
 import mainmodel
@@ -19,7 +20,7 @@ import leastsqbounds
 import numpy.random
 import masks
 from numpy import sum as sum2
-from numpy import isnan, log, arange, amax,exp, pi, float64, sqrt, array, nan, empty_like, product
+from numpy import isnan, log, arange, amax,exp, pi, float64, sqrt, array, nan, empty_like, product, inf
 
 
 
@@ -35,71 +36,76 @@ def checkboundaries(galaxy, bounds, upper_bound, lower_bound):
 
     m = (a > u) + (a < l)
 
-    
+    okay = True
     if sum(m) > 0:
         for i in range(len(m)):
             if m[i] > 0:
                 say("Boundary condition violation! %s %s %s %s " % (l[i], a[i], u[i], n[i]), "highlightedred")
 
-                raise SystemExit
+                okay = False
 
-    return sum(m)
+    return okay
 
     
 
 
-def lnprob(internal_params, galaxy, i2e, nwalkers, bounds, upper_bound, lower_bound, PV_fit=False):
+def lnprob(internal_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, PV_fit=False):
     
     print "\n=====================================================\n"
 
     # Convert internal to external
+    i2e = leastsqbounds._internal2external_func(bounds)
     external_params = i2e(internal_params)
 
     # Re-encode the new variables from the fitter
     galaxy.set_free_params(external_params)
       
-    # Check the boundaries
-    testbounds = checkboundaries(galaxy, bounds, upper_bound, lower_bound)
- 
-    # Run the model
-    atoms, temperature = mainmodel.model(galaxy)    
 
-    # Calculate the error    
-    m = galaxy.mask_fitting != 1
-    a = temperature[0].copy()
-    b = galaxy.referenceimage[0].copy()
-    a[m] = 0
-    b[m] = 0
-    if PV_fit:
-        a = sum2(a, axis=1)
-        b = sum2(b, axis=1)
-    error = 0.5*sum2(-(a-b)**2/galaxy.unsmeared_noise**2)
-    prob  = -sum2(0.5*((a-b)**2 / (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
-        + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))) # based on arxiv:1104.2612v2
-    
+    # Only run if the boundaries are okay
+    if checkboundaries(galaxy, bounds, upper_bound, lower_bound):
 
-    # Save if this was an improvement
-    if (galaxy.best_error < error):
-        say("High-score!", "highlightedblue")
+        # Run the model
+        atoms, temperature = mainmodel.model(galaxy)    
 
-        print "> Saving ini file"
-        galaxy.save_ini("results/%s-best.ini" % galaxy.name)
-        
-        print "> Plotting interpolated data"
-        name = galaxy.name
-        galaxy.name = "%s-best" % name
-        plot_interpolated(galaxy) 
+        # Calculate the error    
+        m = galaxy.mask_fitting != 1
+        a = temperature[0].copy()
+        b = galaxy.referenceimage[0].copy()
+        a[m] = 0
+        b[m] = 0
+        if PV_fit:
+            a = sum2(a, axis=1)
+            b = sum2(b, axis=1)
+        error = 0.5*sum2(-(a-b)**2/galaxy.unsmeared_noise**2)
+        prob  = -sum2(0.5*((a-b)**2 / (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
+            + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))) # based on arxiv:1104.2612v2
 
-        galaxy.name = name
-        galaxy.best_error = prob
 
-    # Plot the error progression
-    galaxy = plot_errorprogression(-prob, galaxy, nwalkers)
+        # Save if this was an improvement
+        if (galaxy.best_error < error):
+            say("High-score!", "highlightedblue")
 
-    # User output
-    print "Uncertainty %s" % galaxy.uncertainty
-    say("\nError        %.4f" %  error, "highlightedgreen")
-    say("Probability %s\n" %  prob, "highlightedgreen")
+            print "> Saving ini file"
+            galaxy.save_ini("results/%s-best.ini" % galaxy.name)
+
+            print "> Plotting interpolated data"
+            name = galaxy.name
+            galaxy.name = "%s-best" % name
+            plot_interpolated(galaxy) 
+
+            galaxy.name = name
+            galaxy.best_error = prob
+
+        # Plot the error progression
+        galaxy = plot_errorprogression(-prob, galaxy, nwalkers)
+
+        # User output
+        print "Uncertainty %s" % galaxy.uncertainty
+        say("\nError        %.4f" %  error, "highlightedgreen")
+        say("Probability %s\n" %  prob, "highlightedgreen")
+    else:
+        say("Log probability was -inf\n" , "highlightedgreen")
+        prob = -inf
     
     return prob
 
@@ -143,34 +149,47 @@ def perform_bayesian(galaxy, PV_fit = False):
             print "Boundary violation", lower_bound[i], v, upper_bound[i], galaxy.get_free_names()[i]
 	    p0[0][i] = m
 
-    # create function which convert between internal and external parameters
+     # create function which convert between internal and external parameters
     i2e = leastsqbounds._internal2external_func(bounds)
     e2i = leastsqbounds._external2internal_func(bounds)
 
-    # convert external variables to internal
-    i0 = [e2i(pi) for pi in p0]
-    
-    # Now add a random component on top of that..
-    for i in range(nwalkers-1):
-        t = i0[0] + (numpy.random.rand(len(i0[0])) - 0.5)*0.1
-        i0 += [t]
+    # See if we can resume an operation 
+    if not exists('results/%s-sampler.pkl' % galaxy.name):
         
+        say("Starting new chain", "cyan")
 
-    # Sample
-    sampler = emcee.EnsembleSampler(nwalkers, len(galaxy.get_free_params()), lnprob,  args=[galaxy, i2e,  nwalkers, bounds, upper_bound, lower_bound, PV_fit])
+        # convert external variables to internal
+        i0 = [e2i(pi) for pi in p0] 
+
+        # Now add a random component on top of that..
+        for i in range(nwalkers-1):
+            t = i0[0] + (numpy.random.rand(len(i0[0])) - 0.5)*0.1
+            i0 += [t]        
+
+        # Sample
+        sampler = emcee.EnsembleSampler(nwalkers, len(galaxy.get_free_params()), lnprob,  args=[galaxy,  nwalkers, bounds, upper_bound, lower_bound, PV_fit])
+        lnprob0 = None
+    else:
+        
+        # Load the chain
+        say("Resuming chain", "cyan")
+        sampler = cPickle.load(open('results/%s-sampler.pkl' % galaxy.name, 'rb'))
+
+        # Load the previous parameters
+        i0 = sampler.chain[:, -1, :]
+        lnprob0 = sampler.lnprobability[:, -1]
 
 
     # Run multiple times
-    size  = 750
+    size  = 25
+    sampler.run_mcmc(i0, size, lnprob0=lnprob0)
 
-    sampler.run_mcmc(i0, size)
+    # Save the pickle
+    output = open('results/%s-sampler.pkl' % galaxy.name, 'wb')
+    cPickle.dump(sampler, output)
+    output.close()
 
-    # Save the chain state
-    chain = sampler.flatchain
-    for i in range(chain.shape[0]):
-        chain[i, :] = i2e(chain[i, :])
-
-
+    # Save
     result = sampler.flatlnprobability
     numpy.save("results/%s-chain" % galaxy.name, sampler.chain)
     numpy.save("results/%s-results" % galaxy.name, sampler.lnprobability)
@@ -178,18 +197,27 @@ def perform_bayesian(galaxy, PV_fit = False):
 
     import matplotlib.pyplot as pl
 
-    for i in range(chain.shape[1]):
-        pl.figure()
-        pl.hist(chain[:,i][-size*nwalkers:], 100, color="k", histtype="step")
-        pl.title(galaxy.get_free_names()[i])
-        [x0, x1, y0, y1] = pylab.axis()
-        pylab.axis([x0, x1, 0, y1])
-        pl.savefig("results/%s-bayesian-%s.png" % (galaxy.name, galaxy.get_free_names()[i]))
-        pl.close('all')
+    chain = array([i2e(pi) for pi in sampler.flatchain])
+
+    for i in range(sampler.chain.shape[2]):
+        try:
+            pl.figure()
+            pl.hist(chain[:,i], 100, color="k", histtype="step")
+            pl.title(galaxy.get_free_names()[i])
+            [x0, x1, y0, y1] = pylab.axis()
+            pylab.axis([x0, x1, 0, y1])
+            pl.savefig("results/%s-bayesian-%s.png" % (galaxy.name, galaxy.get_free_names()[i]))
+            pl.close('all')
+        except ValueError:
+            
+            say("Unable to print a histogram for %s" % (galaxy.get_free_names()[i]), "highlightedred")
+            pass
         
-        
-    print "Acceptance fraction", sampler.acceptance_fraction
-    print "ACOR", sampler.acor
+    try:    
+        print "Acceptance fraction", sampler.acceptance_fraction
+        print "ACOR", sampler.acor
+    except RuntimeError:
+        print "Unable to calculate auto-correlation, probably too small"
     say("My job here is done", color="highlightedmagenta")
     raise SystemExit
 
