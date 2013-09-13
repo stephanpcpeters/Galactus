@@ -540,6 +540,7 @@ def perform_fitting(galaxy, PV_fit=False):
     galaxy.maxr = None
 
 
+    galaxy, error = fit_phase1(galaxy, PV_fit)
     galaxy, error = fit_phase3(galaxy, PV_fit)
     
 #galaxy, error = fit_phase4(galaxy, PV_fit)

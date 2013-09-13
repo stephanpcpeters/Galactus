@@ -1,4 +1,4 @@
-0#!/usr/bin/python
+#!/usr/bin/python
 """Fitting routines"""
 
 from fitting import plot_error_PV
@@ -73,11 +73,13 @@ def lnprob(internal_params, galaxy, i2e, nwalkers, bounds, upper_bound, lower_bo
     if PV_fit:
         a = sum2(a, axis=1)
         b = sum2(b, axis=1)
-    error = 1
-    prob  = 0.5*sum2(-(a-b)**2/galaxy.unsmeared_noise**2)
+    error = 0.5*sum2(-(a-b)**2/galaxy.unsmeared_noise**2)
+    prob  = -sum2(0.5*((a-b)**2 / (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
+        + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))) # based on arxiv:1104.2612v2
+    
 
     # Save if this was an improvement
-    if (galaxy.best_error < prob):
+    if (galaxy.best_error < error):
         say("High-score!", "highlightedblue")
 
         print "> Saving ini file"
@@ -88,13 +90,6 @@ def lnprob(internal_params, galaxy, i2e, nwalkers, bounds, upper_bound, lower_bo
         galaxy.name = "%s-best" % name
         plot_interpolated(galaxy) 
 
-        #print "> Plotting PV diagram"
-        #plot_error_PV(temperature[0].copy(), \
-        #                  galaxy.referenceimage[0].copy(), galaxy)
-
-        #print "> Saving cube"
-        #save_intensities(temperature[0].copy(), galaxy)
-
         galaxy.name = name
         galaxy.best_error = prob
 
@@ -102,8 +97,10 @@ def lnprob(internal_params, galaxy, i2e, nwalkers, bounds, upper_bound, lower_bo
     galaxy = plot_errorprogression(-prob, galaxy, nwalkers)
 
     # User output
+    print "Uncertainty %s" % galaxy.uncertainty
     say("\nError        %.4f" %  error, "highlightedgreen")
     say("Probability %s\n" %  prob, "highlightedgreen")
+    
     return prob
 
 
@@ -124,13 +121,20 @@ def perform_bayesian(galaxy, PV_fit = False):
     lower_bound = array(lower_bound)
 
     # Set up all the walkers
-    nwalkers = ((len(scales)*2) // 2 )*8
+    nwalkers = ((len(scales)*2) // 2 )*2
     say("Numbers of walkers: %s" % nwalkers, color="highlightedblue")
    
     # Initial result from previous fits
     p0 = [array(galaxy.get_free_params())]
     
     # Check boundaries for each item in p0
+    for i in range(len(p0[0])):
+        v = p0[0][i]
+        if (v < lower_bound[i]) or (v > upper_bound[i]):
+            m = (upper_bound[i]-lower_bound[i])/2.+lower_bound[i]
+            
+            print "Boundary violation", lower_bound[i], v, upper_bound[i], galaxy.get_free_names()[i]
+	    p0[0][i] = m
     for i in range(len(p0[0])):
         v = p0[0][i]
         if (v < lower_bound[i]) or (v > upper_bound[i]):
@@ -157,7 +161,7 @@ def perform_bayesian(galaxy, PV_fit = False):
 
 
     # Run multiple times
-    size  = 200
+    size  = 750
 
     sampler.run_mcmc(i0, size)
 
@@ -168,9 +172,9 @@ def perform_bayesian(galaxy, PV_fit = False):
 
 
     result = sampler.flatlnprobability
-    numpy.save("results/%s-chain" % galaxy.name, chain)
-    numpy.save("results/%s-results" % galaxy.name, result)
-
+    numpy.save("results/%s-chain" % galaxy.name, sampler.chain)
+    numpy.save("results/%s-results" % galaxy.name, sampler.lnprobability)
+    galaxy.save_ini("results/%s-bayesian.ini" % galaxy.name)
 
     import matplotlib.pyplot as pl
 
