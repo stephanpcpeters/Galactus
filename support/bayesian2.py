@@ -49,13 +49,13 @@ def checkboundaries(galaxy, bounds, upper_bound, lower_bound):
     
 
 
-def lnprob(internal_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, PV_fit=False):
+def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, PV_fit=False):
     
     print "\n=====================================================\n"
 
     # Convert internal to external
-    i2e = leastsqbounds._internal2external_func(bounds)
-    external_params = i2e(internal_params)
+    #i2e = leastsqbounds._internal2external_func(bounds)
+    #external_params = i2e(internal_params)
 
     # Re-encode the new variables from the fitter
     galaxy.set_free_params(external_params)
@@ -157,14 +157,35 @@ def perform_bayesian(galaxy, PV_fit = False):
     if not exists('results/%s-sampler.pkl' % galaxy.name):
         
         say("Starting new chain", "cyan")
-
+        
         # convert external variables to internal
         i0 = [e2i(pi) for pi in p0] 
 
         # Now add a random component on top of that..
         for i in range(nwalkers-1):
             t = i0[0] + (numpy.random.rand(len(i0[0])) - 0.5)*0.1
-            i0 += [t]        
+            i0 += [t]       
+
+        # Now add another component on top for all the velocity dispersions. Because I don't trust those.
+        names = galaxy.get_free_names()
+        for params in i0[1:]:
+            for i in arange(len(params)):
+                if names[i][:len("sigma")] == "sigma":
+                    params[i] += numpy.random.rand() * 5. - 2.5
+                 
+        # Cast back to the original system
+        e0 = []
+        for pi in i0:
+            e0.append(i2e(pi))
+
+        from time import sleep
+        sleep(2)                       
+
+        
+                    
+        print len(e0), len(p0)
+
+ 
 
         # Sample
         sampler = emcee.EnsembleSampler(nwalkers, len(galaxy.get_free_params()), lnprob,  args=[galaxy,  nwalkers, bounds, upper_bound, lower_bound, PV_fit])
@@ -176,13 +197,13 @@ def perform_bayesian(galaxy, PV_fit = False):
         sampler = cPickle.load(open('results/%s-sampler.pkl' % galaxy.name, 'rb'))
 
         # Load the previous parameters
-        i0 = sampler.chain[:, -1, :]
+        e0 = sampler.chain[:, -1, :]
         lnprob0 = sampler.lnprobability[:, -1]
 
 
     # Run multiple times
-    size  = 5
-    sampler.run_mcmc(i0, size, lnprob0=lnprob0)
+    size  = 3
+    sampler.run_mcmc(e0, size, lnprob0=lnprob0)
 
     # Save the pickle
     output = open('results/%s-sampler.pkl' % galaxy.name, 'wb')
@@ -197,8 +218,8 @@ def perform_bayesian(galaxy, PV_fit = False):
 
     import matplotlib.pyplot as pl
 
-    chain = array([i2e(pi) for pi in sampler.flatchain])
-
+    #chain = array([i2e(pi) for pi in sampler.flatchain])
+    chain = array([pi for pi in sampler.flatchain])
     for i in range(sampler.chain.shape[2]):
         try:
             pl.figure()
