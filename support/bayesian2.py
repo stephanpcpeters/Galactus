@@ -21,14 +21,14 @@ import numpy.random
 import masks
 from numpy import sum as sum2
 from numpy import isnan, log, arange, amax,exp, pi, float64, sqrt, array, nan, empty_like, product, inf
-
+from objects import HI
 
 
 
 def checkboundaries(galaxy, bounds, upper_bound, lower_bound):
     """Check the number of boundary violations"""
     
-    #upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
+    # First part: Check for violations of the 'hard' boundaries
     a = array(galaxy.get_free_params())
     u = array(upper_bound)
     l = array(lower_bound)
@@ -42,9 +42,31 @@ def checkboundaries(galaxy, bounds, upper_bound, lower_bound):
             if m[i] > 0:
                 say("Boundary condition violation! %s %s %s %s " % (l[i], a[i], u[i], n[i]), "highlightedred")
 
-                okay = False
+                return False
+                
+    del a,u,l,n,m
 
-    return okay
+    # Second part: Make sure that the model does not violate v_obs < v_gas. Probably hard to violate this one.
+    hi = HI(galaxy)
+
+    x = hi.rotationcurve_x[1:]
+    v_gas = hi.get_vgas(x)
+    if sum( hi.get_vobs(x) < v_gas) > 0:
+        say("Observed rotation curve is lower than the theoretical curve based only on the gas", "highlightedred")
+        return False
+
+
+    # Third part: Make sure the model does not violate dK_tot/dz < dK_gas/dz
+    height = 100 # parsec above plane
+    dKdz_total = hi.get_dKdz_total(x, height)
+    dKdz_gas = hi.get_dKdz(x, height)
+
+    if sum(dKdz_total > dKdz_gas) > 0:
+        say("Gradient of the total vertical potential is smaller than gradient from only the gas", "highlightedred")
+        return False
+
+
+    return True
 
     
 

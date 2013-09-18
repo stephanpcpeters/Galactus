@@ -7,8 +7,8 @@ from scipy.special import ellipe as E
 from scipy.special import ellipk as K
 from scipy.interpolate import interp1d
 from numpy import arange, array, sqrt, linspace, pi, exp, inf, float128, arctan, arccos
-import ConfigParser
-import pylab
+#import ConfigParser
+#import pylab
 
 G = 6.674E-11
 
@@ -96,16 +96,11 @@ class SMBH:
 
 class Stellar:
     """Stellar parameters file"""
-    def __init__(self, name):
-        self.load(name)
+    def __init__(self, galaxy):
+        self.load(galaxy)
 
     def load(self, name):
         """Get the stellar components"""
-
-        # Load the .ini file
-        filename = "input/%s-stellar.ini" % name
-        config = ConfigParser.ConfigParser()
-        config.read(filename)
 
         # Get the parameters
         self.ML = config.getfloat("stellar","ML")
@@ -179,42 +174,40 @@ class Stellar:
 
 class HI:
     """HI parameters file"""
-    def __init__(self, name):
-        self.load(name)
+    def __init__(self, galaxy):
+        self.load(galaxy)
 
 
-    def load(self, name):
-        """Get the stellar components"""
-
-        # Load the .ini file
-        filename = "input/%s-HI.ini" % name
-        config = ConfigParser.ConfigParser()
-        config.read(filename)
-
+    def load(self, galaxy):
+        """Get the HI components from the galaxy object"""
 
 
         # Distance scale
-        cell = config.getfloat("cube", "cell")
-        distance = config.getfloat("physical", "distance")
+        cell = galaxy.cell
+        distance = galaxy.distance
         
 
         # Parsec in meters
         pc    = 1000000 * distance * 4.8481368111E-6 * 3.0856776e+21 * cell * 3.24077649E-22 * 3.0857e+16 
 
 
-        # Rotation curve
-        self.rotationcurve_x     = array(eval(config.get("physical","rotationcurve_x")))*pc
-        self.rotationcurve_y    = eval(config.get("physical","rotationcurve_y"))
+        # Get the variables
+        if galaxy.rotationcurve_x[0] == 0.0:
+            self.rotationcurve_x = array(galaxy.rotationcurve_x) * pc
+            self.rotationcurve_y = array(galaxy.rotationcurve_y)
+        else:
+            self.rotationcurve_x = array([0] + list(galaxy.rotationcurve_x)) * pc
+            self.rotationcurve_y = array([0] + list(galaxy.rotationcurve_y))
+            
 
-        self.velocitydispersion_y     = eval(config.get("physical","velocitydispersion_y"))
-        self.velocitydispersion_x    = array(eval(config.get("physical","velocitydispersion_x"))) * pc
+        self.velocitydispersion_y =  array(galaxy.velocitydispersion_y)
+        self.velocitydispersion_x =  array(galaxy.velocitydispersion_x) * pc
 
-        # Rotation curve
-        self.surfacedensity_y     = eval(config.get("physical","surfacedensity_y"))
-        self.surfacedensity_x    = array(eval(config.get("physical","surfacedensity_x"))) * pc
+        self.surfacedensity_y =  array(galaxy.surfacedensity_y)
+        self.surfacedensity_x =  array(galaxy.surfacedensity_x) * pc
         
-        self.flaring_y     = array(eval(config.get("physical","flaring_y"))) * pc
-        self.flaring_x    = array(eval(config.get("physical","flaring_x"))) * pc
+        self.flaring_y =  array(galaxy.flaring_y) * pc
+        self.flaring_x =  array(galaxy.flaring_x) * pc
 
         return    
 
@@ -227,21 +220,23 @@ class HI:
         # Flaring
         x = list(self.flaring_x)# + [self.flaring_x[-1]/3.0857e+16+1e-4, 1e21]
         y = array(list(self.flaring_y))# + [0, 0] )
-        z0 = interp1d(x, y)
-
-        # Convert R and z to meters
-        R *= 3.0857e+16
-        z *= 3.0857e+16
+        f_z = interp1d(x, y)
 
         # Surface density
         SD = self.get_surfacedensity(R) # atoms per m^-2
         SD *= 1.67372E-27               # kg per m^-2
         
+        # Convert R and z to meters
+        #R *= 3.0857e+16
+        #z *= 3.0857e+16
+
         # Gravitational constant
         G = 6.674E-11
 
-        # Solve the Poisson equation
-        part1 = -4*pi*G/sqrt(2*pi*z0(R)**2) * SD * exp(-z**2 / z0(R)**2)
+        z0 = f_z(R)
+
+        # Solve the Poisson equation (-4 pi G rho(R,z))
+        part1 = -4*pi*G/sqrt(2*pi*z0**2) * SD * exp(-z**2 / z0**2)
 
         # Convert from N kg / m^2 to N kg / pc^2
         part1 *= (3.0857e+16)**2 / 1000**2
@@ -252,9 +247,9 @@ class HI:
         def D(R):
             return v2(R) 
 
+        # Solve the second part (+ 1/R dV_gas**2/dR**2)
         dr = 3.66574926263e+20 - 3.62865852525e+20
-        part2 = (D(R+dr/2) - D(R-dr/2)) / (dr / 3.0857e+16) / (R / 3.0857e+16)
-
+        part2 = (D(R) - D(R-dr)) / (dr / 3.0857e+16) / (R / 3.0857e+16)
 
 
         return part1 + part2
@@ -269,6 +264,7 @@ class HI:
     
         x = array(self.velocitydispersion_x)/3.0857e+16
         y = array(self.velocitydispersion_y)
+        R = R / 3.0857e+16
         dispersion = interp1d(x, y)
         part1 =  -dispersion(R)**2 / (z0(R) )**2
         
@@ -290,16 +286,16 @@ class HI:
         return f(xnew)
 
     def get_surfacedensity(self, xnew):
-        """atoms per square m"""
+        """Get the surface density at radius R, in [atoms / m^2]"""
         x, y = self.surfacedensity_x, self.surfacedensity_y
         f = interp1d(x, y)
         return f(xnew) * 10**20 * 100 * 100 
 
     def get_enclosedmass(self, xnew):
-        
+        """Returns the enclosed mass, assuming an infinitely thin disk, in [kg / m^2]"""
         dx = 1e16
         x = arange(0, max(xnew), dx)
-        y = self.get_surfacedensity(x) * 2 * pi * x * dx * 1.67E-24 / 1000 
+        y = self.get_surfacedensity(x) * 2 * pi * x * dx * 1.67E-24 / 1000 * 1.4
 
         result = []
         for xi in xnew:
@@ -308,5 +304,6 @@ class HI:
         return result
 
     def get_vgas(self, xnew):
-        G = 6.674E-11
+        """Get the rotation curve based on the enclosed mass, in [km / s]"""
+        G = 6.67384E-11
         return sqrt( G / xnew * self.get_enclosedmass(xnew)) / 1000
