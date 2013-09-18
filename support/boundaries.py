@@ -63,13 +63,12 @@ def get_bounds(galaxy):
         upper = upper + list(temp[1])
 
     if galaxy.velocitydispersion_function == 2:
-        lower = lower + [5.5]
+        lower = lower + [5]
         upper = upper + [15]
 
     if galaxy.velocitydispersion_function == 4:
-        upper   = upper + list(ones(len(galaxy.velocitydispersion_y)) * 13)
-        lower   = lower + list(ones(len(galaxy.velocitydispersion_y)) * \
-                                   galaxy.v_cube_delta * 1.1)
+        upper   = upper + list(ones(len(galaxy.velocitydispersion_y)) * 15)
+        lower   = lower + list(ones(len(galaxy.velocitydispersion_y)) * 5)
 
     if galaxy.flaring_function == 2:
         lower = lower + [0.4, 0]
