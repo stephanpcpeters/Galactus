@@ -108,7 +108,7 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
 def apply_mask(x, y, z, galaxy, verbose=True):
     """Apply a mask to the data"""
     
-    if galaxy.mask_ZYX != None:
+    if not galaxy.mask_ZYX is None:
         if verbose:
             print "> Selecting subgrid"
 
@@ -118,7 +118,6 @@ def apply_mask(x, y, z, galaxy, verbose=True):
         y = y[mask]
         x = x[mask]
         del mask
-
     return x, y, z
 
 def cylindrical_coordinates(x, y, verbose = True):
