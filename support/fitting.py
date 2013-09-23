@@ -84,7 +84,7 @@ def plot_error_PV(data, temperature, galaxy):
     pv_model = sum2(temperature, axis=1)
 
     # Create the axis
-    axis_x = arange(data.shape[2]) - data.shape[2] / 2 \
+    axis_x = arange(data.shape[2]) - data.shape[2] / 2. \
         - galaxy.shift_y
     axis_v = arange(galaxy.v_cube_N) * galaxy.v_cube_delta \
         + galaxy.v_cube_min + galaxy.v_cube_delta / 2.
@@ -232,7 +232,7 @@ def determine_error(temperature, galaxy, PV_fit = False):
     if sum2(array(errorsum)) < galaxy.best_error:
         print "IMPROVED!"
         galaxy.best_error = sum2(array(errorsum))
-        galaxy.plotresults = True
+    galaxy.plotresults = True
 
 
 
@@ -344,7 +344,7 @@ def error_sum(free_params, *args):
     return result
 
 
-def fit_phase1(galaxy, PV_fit = False):
+def fit_phase_unconstrained(galaxy, PV_fit = False):
     """ First interpolated parameters fit. 
 
     We fit the rotationcurve and the surface density here"""
@@ -387,132 +387,71 @@ def fit_phase1(galaxy, PV_fit = False):
 
     return galaxy, error
 
-def fit_phase2(galaxy):
+
+
+
+
+
+def fit_phase_constrained(galaxy, PV_fit=False):
     """ First interpolated parameters fit. 
 
     We fit the rotationcurve and the surface density here"""
 
-    # Fit the data
-    galaxy.fitting_counter = 0
-    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
-    scales = boundaries.get_scales(galaxy)
+    from support.objects import HI
 
-    # Maximum number of iterations
-    maxcount = 60 * len(galaxy.get_free_params())
+    def boundary_v(params, galaxy):
+        galaxy.set_free_params(params)
+        
+        hi = HI(galaxy)
+        x = hi.rotationcurve_x[1:]
+        v_gas = hi.get_vgas(x)
 
-    # Fit the data using the initial functions
-    result = fmin_l_bfgs_b(error_sum,  galaxy.get_free_params(), \
-                        args=(galaxy, "PHASE2"), iprint=0, \
-                               approx_grad=True, bounds=bounds, \
-                               maxfun=maxcount, m=50) 
-    
-    error = result[1]
-
-    # Set that result
-    galaxy.set_free_params(result[0])
-
-    return galaxy, error
-
-
-def fit_phase3(galaxy, PV_fit=False):
-    """ First interpolated parameters fit. 
-
-    We fit the rotationcurve and the surface density here"""
-
-
-    # Fit the data
-    galaxy.fitting_counter = 0
-    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
-    scales = boundaries.get_scales(galaxy)
-    
-
-    # Fit the data using the initial functions
-    result = fmin_l_bfgs_b(error_sum,  galaxy.get_free_params(), \
-                        args=(galaxy, "BFGS", PV_fit), iprint=0, \
-                               approx_grad=True,  bounds=bounds, \
-                                m=50) 
-    
-    error = result[1]
-
-    # Set that result
-    galaxy.set_free_params(result[0])
-
-    return galaxy, error
-
-
-def fit_phase4(galaxy, PV_fit=False):
-    """ First interpolated parameters fit. 
-
-    We fit the rotationcurve and the surface density here"""
-
+        diff = hi.get_vobs(x) - v_gas
+        say("Constraint v: %s" % (sum(diff[diff <= 0]) + 1e-30), "highlightedred")
+        return sum(diff[diff <= 0]) + 1e-30
 
     
+    def boundary_thickness(params, galaxy, PV_fit):
+        if PV_fit:
+            return 0.01
+
+        galaxy.set_free_params(params)
+        
+        hi = HI(galaxy)
+        x = hi.rotationcurve_x[1:]
+        height = 100 
+        dKdz_total = hi.get_dKdz_total(x, height)
+        dKdz_gas = hi.get_dKdz(x, height)
+        diff = abs(dKdz_total) - abs(dKdz_gas)
+        
+
+        say("Constraint thickness: %s" %( sum(diff[diff <= 0]) + 1e-30), "highlightedred")
+        return sum(diff[diff <= 0]) + 1e-30
+
+    
+
 
     # Fit the data
     galaxy.fitting_counter = 0
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
     scales = boundaries.get_scales(galaxy)
     
-    solver = 'pswarm'
+    cons = ({'type': 'ineq', 'fun': lambda x, galaxy: boundary_v(x, galaxy), 'args': (galaxy,)},\
+            {'type': 'ineq', 'fun': lambda x, galaxy, PV_fit: boundary_thickness(x, galaxy, PV_fit), 'args': (galaxy,PV_fit)})
 
-    
+
     # Fit the data using the initial functions
-    problem = GLP(error_sum, galaxy.get_free_params(),  \
-                      maxNonSuccess=10000, mutationrate=0.2,\
-                      lb=lower_bound, ub=upper_bound,  maxFunEvals = 1e8,\
-                      args=(galaxy,"Particle swarming", PV_fit), maxIter=10000, size=len(galaxy.get_free_params()))
-    time = 3600 * 14 # one month.. :(
-    result = problem.solve(solver, maxTime=time, \
-                               useStopByException = False)
-    galaxy.set_free_params(result.xf)
-    error = result.ff
-
-
-    return galaxy, error
-
-
-
-
-
-
-
-def fit_phase5(galaxy, method = "TNC"):
-    """User friendly access to the scipy.optimize.minimize routine.
-
-    Type of solver. Should be one of
-
-            'Nelder-Mead'
-            'Powell'
-            'CG'
-            'BFGS'
-            'Newton-CG'
-            'Anneal'
-            'L-BFGS-B'
-            'TNC'
-            'COBYLA'
-            'SLSQP'
-
-    """
-
-
-    # Fit the data
-    galaxy.fitting_counter = 0
-    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
-    scales = boundaries.get_scales(galaxy)
-    # Fit the data using the initial functions
+    from scipy.optimize import minimize
     result = minimize(error_sum,  galaxy.get_free_params(), \
-                          bounds = bounds, \
-                          method = method, \
-                        args=(galaxy, "Velocity dispersion fixed, %s" % method))
-    
-    error = 0
+                        args=(galaxy, "Phase9", PV_fit), method="SLSQP", \
+                                 bounds=bounds, constraints=cons) 
+    say("Solver finished with text: %s" % result["message"], "highlightedgrey")
+
 
     # Set that result
-    galaxy.set_free_params(result.x)
+    galaxy.set_free_params(result["x"])
 
-    return galaxy, error
-
-
+    return galaxy, None
 
 
 
@@ -520,7 +459,20 @@ def fit_phase5(galaxy, method = "TNC"):
 
 
 
-def perform_fitting(galaxy, PV_fit=False):
+
+
+
+
+
+
+
+
+
+
+
+
+
+def perform_fitting(galaxy, constrained=False, PV_fit=False):
     """Fit the model"""
 
     # Best error
@@ -529,25 +481,13 @@ def perform_fitting(galaxy, PV_fit=False):
     # Some plotting output
     plot_interpolated(galaxy) 
 
-   
-    # Convert all to spline interpolation
-    galaxy.maxr = None    
+    # Check what mode to run
+    if constrained:
+        galaxy, error = fit_phase_constrained(galaxy, PV_fit)
+    else:
+        galaxy, error = fit_phase_unconstrained(galaxy, PV_fit)
 
-    # Apply the masks
-    galaxy.mask_fitting = masks.get_mask_from_maskedcube(galaxy)
-    galaxy = masks.convert_fittingmask_to_VXYmask(galaxy)
-    galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
-    galaxy.maxr = None
-
-
-    galaxy, error = fit_phase1(galaxy, PV_fit)
-    galaxy, error = fit_phase3(galaxy, PV_fit)
-    
-#galaxy, error = fit_phase4(galaxy, PV_fit)
-
-
-
-    # Store the result
+    # Store the results
     galaxy.save_ini("results/%s.ini" % galaxy.name)
     
     say("My job here is done", color="highlightedmagenta")
