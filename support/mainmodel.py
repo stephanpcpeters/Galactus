@@ -12,7 +12,7 @@ from noise import add_noise
 import time
 from scipy.interpolate import interp1d
 from numpy import float128, float64, array, mgrid, pi, sin, cos, sqrt, \
-                  arctan2, nan, isnan, ones, amax, exp,  zeros, log
+                  arctan2, nan, isnan, ones, amax, exp,  zeros, log, ceil
 from numpy.random import normal
 from numpy import sum as sum2
 from numpy import abs as abs2
@@ -55,19 +55,26 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
         say("Establishing initial coordinate system",color="cyan")
         print "> Creating grid (accuracy of %.0f)" % galaxy.accuracy
 
-    # Depth is variable!
-    if galaxy.halforwhole == "half":
-        x, y, z = mgrid[0:galaxy.height+2*padding, \
-                    0:galaxy.width+2*padding, 
-                    0:(2*galaxy.width+2*padding-1):(2*galaxy.width+2*padding)*1j*galaxy.accuracy]
+    # Depth is variable! So only do this once and the save the results, otherwise you'll
+    # run into problems with the masking
+    if not galaxy.mask_ZYX is None:
+        s = galaxy.mask_ZYX.shape
+        x, y, z = mgrid[s.shape[0], s.shape[1], s.shape[2]].astype(float64)
+        del s
     else:
-        x, y, z = mgrid[0:galaxy.height+2*padding, \
-                    0:galaxy.width+2*padding, 
-                    0:(galaxy.width+2*padding-1):(galaxy.width+2*padding)*1j*galaxy.accuracy]
+        if galaxy.halforwhole == "half":
+            l = ceil(2*galaxy.width*sin(galaxy.inclination_free*pi/180))+2*padding
+            x, y, z = mgrid[0:galaxy.height+2*padding, \
+                        0:galaxy.width+2*padding, 
+                        0:l-1:l*1j*galaxy.accuracy].astype(float64)
+        else:
 
-    x       = array(x, dtype=float64)
-    y       = array(y, dtype=float64)
-    z       = array(z, dtype=float64) 
+            l = ceil(galaxy.width*sin(galaxy.inclination_free*pi/180))+2*padding
+
+            x, y, z = mgrid[0:galaxy.height+2*padding, \
+                        0:galaxy.width+2*padding, 
+                        0:l-1:l*1j*galaxy.accuracy].astype(float64)
+
     
     shape = x.shape
 
@@ -75,15 +82,21 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
     if applymask:
         x, y, z = apply_mask(x, y, z, galaxy)
 
-
+    """
     if verbose:
         print "> Centering positions"
-    x = x - galaxy.height / 2 - padding - galaxy.shift_x
-    y = y - galaxy.width / 2 - padding - galaxy.shift_y
+    x = x - galaxy.height // 2 - padding - galaxy.shift_x
+    y = y - galaxy.width // 2 - padding - galaxy.shift_y
     if galaxy.halforwhole == "half":
         z = z - galaxy.width - padding
     else:
-        z = z - galaxy.width / 2 - padding
+        z = z - galaxy.width // 2 - padding"""
+    
+    if verbose:
+        print "> Centering positions"
+        x = x - shape[0] // 2 - galaxy.shift_x
+        y = y - shape[1] // 2 - galaxy.shift_y
+        z = z - shape[2] // 2
 
 
     if verbose:
