@@ -40,7 +40,7 @@ def get_maxr(galaxy):
     r, theta = cylindrical_coordinates(x, y, verbose=False)
         
     # Set to galaxy
-    galaxy.maxr = amax(r[:,:,r.shape[2]/2])
+    galaxy.maxr = amax(r[:,:,r.shape[2]//2])
 
     del x, y, z, i, shape, r, theta
         
@@ -57,46 +57,26 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
 
     # Depth is variable! So only do this once and the save the results, otherwise you'll
     # run into problems with the masking
-    if not galaxy.mask_ZYX is None:
-        s = galaxy.mask_ZYX.shape
-        x, y, z = mgrid[s.shape[0], s.shape[1], s.shape[2]].astype(float64)
-        del s
+    if galaxy.halforwhole == "half":
+        x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding, \
+                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding, \
+                        -padding - galaxy.width + 0.5 : galaxy.width+padding : 1j*(2*galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
     else:
-        if galaxy.halforwhole == "half":
-            l = ceil(2*galaxy.width*sin(galaxy.inclination_free*pi/180))+2*padding
-            x, y, z = mgrid[0:galaxy.height+2*padding, \
-                        0:galaxy.width+2*padding, 
-                        0:l-1:l*1j*galaxy.accuracy].astype(float64)
-        else:
+        x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding, \
+                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding, \
+                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding : 1j*(galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
 
-            l = ceil(galaxy.width*sin(galaxy.inclination_free*pi/180))+2*padding
 
-            x, y, z = mgrid[0:galaxy.height+2*padding, \
-                        0:galaxy.width+2*padding, 
-                        0:l-1:l*1j*galaxy.accuracy].astype(float64)
-
-    
     shape = x.shape
 
     # Apply a mask to the data
     if applymask:
         x, y, z = apply_mask(x, y, z, galaxy)
 
-    """
     if verbose:
         print "> Centering positions"
-    x = x - galaxy.height // 2 - padding - galaxy.shift_x
-    y = y - galaxy.width // 2 - padding - galaxy.shift_y
-    if galaxy.halforwhole == "half":
-        z = z - galaxy.width - padding
-    else:
-        z = z - galaxy.width // 2 - padding"""
-    
-    if verbose:
-        print "> Centering positions"
-        x = x - shape[0] // 2 - galaxy.shift_x
-        y = y - shape[1] // 2 - galaxy.shift_y
-        z = z - shape[2] // 2
+        x = x - galaxy.shift_x
+        y = y - galaxy.shift_y
 
 
     if verbose:
