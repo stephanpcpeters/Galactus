@@ -41,6 +41,20 @@ def get_maxr(galaxy):
         
     # Set to galaxy
     galaxy.maxr = amax(r[:,:,r.shape[2]//2])
+    import pylab
+    pylab.figure()
+    pylab.title(2)
+    pylab.imshow(r[:,:,r.shape[2]//2])
+    pylab.colorbar()
+    pylab.figure()
+    pylab.title(1)
+    pylab.imshow(r[:,r.shape[1]//2,:])
+    pylab.colorbar()
+    pylab.figure()
+    pylab.title(0)
+    pylab.imshow(r[r.shape[0]//2,:,:])
+    pylab.colorbar()
+    pylab.show()
 
     del x, y, z, i, shape, r, theta
         
@@ -55,30 +69,33 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
         say("Establishing initial coordinate system",color="cyan")
         print "> Creating grid (accuracy of %.0f)" % galaxy.accuracy
 
-    # Depth is variable! So only do this once and the save the results, otherwise you'll
-    # run into problems with the masking
+    # Generate the initial coordinate system
     if galaxy.halforwhole == "half":
         x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding, \
                         -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding, \
-                        -padding - galaxy.width + 0.5 : galaxy.width+padding : 1j*(2*galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
+                        -padding - galaxy.width + 0.5 : galaxy.width+padding : \
+                             1j*(2*galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
     else:
         x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding, \
                         -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding, \
-                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding : 1j*(galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
+                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding : \
+                             1j*(galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
 
-
+    # Remember the current shape, required to restore the original data after the masking
     shape = x.shape
 
     # Apply a mask to the data
     if applymask:
+        print "Applying mask"
         x, y, z = apply_mask(x, y, z, galaxy)
 
+    # Shift the positions of the center
     if verbose:
         print "> Centering positions"
-        x = x - galaxy.shift_x
-        y = y - galaxy.shift_y
+    x = x - galaxy.shift_x
+    y = y - galaxy.shift_y
 
-
+    # Apply the position angle to the data
     if verbose:
         print "> Position angle"
     PA        = functions.PA(galaxy, sqrt(x**2 + y**2)) * pi / 180 + pi
@@ -88,6 +105,7 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
     x, y, z  = xn, yn, zn
     del PA
 
+    # And the inclination
     if verbose:
         print "> Applying the inclination"
     i        = functions.inclination(galaxy, sqrt(x**2 + y**2)) * pi / 180
