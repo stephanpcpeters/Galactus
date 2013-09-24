@@ -41,23 +41,7 @@ def get_maxr(galaxy):
         
     # Set to galaxy
     galaxy.maxr = amax(r[:,:,r.shape[2]//2])
-    import pylab
-    pylab.figure()
-    pylab.title(2)
-    pylab.imshow(r[:,:,r.shape[2]//2])
-    pylab.colorbar()
-    pylab.figure()
-    pylab.title(1)
-    pylab.imshow(r[:,r.shape[1]//2,:])
-    pylab.colorbar()
-    pylab.figure()
-    pylab.title(0)
-    pylab.imshow(r[r.shape[0]//2,:,:])
-    pylab.colorbar()
-    pylab.show()
-
-    del x, y, z, i, shape, r, theta
-        
+            
     return galaxy.maxr
 
 
@@ -103,7 +87,6 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
     yn        = x * sin(PA) + y * cos(PA)
     zn        = z
     x, y, z  = xn, yn, zn
-    del PA
 
     # And the inclination
     if verbose:
@@ -112,7 +95,6 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
     xn       = x * cos(i) + z * sin(i)
     yn       = y
     zn       = -x * sin(i) + z * cos(i)
-    del x, y, z, padding
 
     return xn, yn, zn, i, shape
 
@@ -128,7 +110,7 @@ def apply_mask(x, y, z, galaxy, verbose=True):
         z = z[mask]
         y = y[mask]
         x = x[mask]
-        del mask
+
     return x, y, z
 
 def cylindrical_coordinates(x, y, verbose = True):
@@ -164,7 +146,6 @@ def get_v( galaxy, r, theta, z, i, verbose = True):
     if verbose:
         print "> Observed velocities"
     v_obs = v_x * sin(i) + galaxy.v_sys
-    del v_x, v_rot
     return v_obs
 
 def get_sigma(galaxy, r, theta, i, verbose = True):
@@ -194,7 +175,6 @@ def get_sigma(galaxy, r, theta, i, verbose = True):
     sigma_instrument = galaxy.v_cube_delta / (2. * sqrt(2. * log(2.)))
 
     sigma = sqrt(sigma_theta_obs**2 + sigma_z_obs**2 + sigma_r_obs**2 + sigma_instrument**2)
-    del sigma_scalar, sigma_z, sigma_r, sigma_theta, sigma_theta_obs, sigma_z_obs, sigma_r_obs
     return sigma
 
 def get_thickness(galaxy, r, verbose=True):
@@ -230,7 +210,6 @@ def get_density(galaxy, r, z, z0, verbose = True):
     if verbose:
         print "> Local densities"
     density = central_density * exp(-z**2 / z0**2)                     # cm^-3
-    del central_density
     if verbose:
         print "  Maximum of %.2f atoms per cm^-3\n" % amax(density)
     
@@ -253,6 +232,7 @@ def model(galaxy, factor=1.0):
     say("Working on galaxy %s" % galaxy.name, "white")
 
     cm_per_pixel = 1000 * galaxy.distance * 4.8481368111E-6 * 3.0856776e+21 * galaxy.cell
+
     # Start the clock
     starttime = time.time()
 
@@ -369,8 +349,6 @@ def model(galaxy, factor=1.0):
     print "> Total runtime", (time.time() - starttime),"seconds\n"
     print "  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy, sum2(density)/galaxy.accuracy*cm_per_pixel**3*conversion)
     print "  Output: %s atoms and %e solar masses" % (a,(a)*conversion)
-    del density, conversion, cm_per_pixel, a, starttime, galaxy
-
 
 
     return atoms, smoothtemperatures
