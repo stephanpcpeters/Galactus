@@ -23,8 +23,6 @@ def all_to_spline(galaxy, N=None, scalar=1):
         galaxy = spline_flaring(galaxy, maxr, N)
         galaxy = spline_velocitydispersion(galaxy, maxr, N)
         galaxy = spline_surfacedensity(galaxy, maxr, N)
-        if galaxy.warp_function == 4:
-            galaxy = spline_warp(galaxy, maxr, N)
 
     elif galaxy.halforwhole == "half":
 
@@ -32,8 +30,6 @@ def all_to_spline(galaxy, N=None, scalar=1):
         galaxy = spline_flaring(galaxy, maxr, N)
         galaxy = spline_velocitydispersion(galaxy, maxr, N)
         galaxy = spline_surfacedensity(galaxy, maxr, N)
-        if galaxy.warp_function == 4:
-            galaxy = spline_warp(galaxy, maxr, N)
 
     else:
         print "Error: Unclear what the status of the half / whole is"
