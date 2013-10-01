@@ -108,9 +108,6 @@ class Galaxy:
         data[isnan(data)] = 0
         del bmaj, bmin
 
-        # If there is a spin temperature involved, correct for it..
-        if not self.T_spin is None:
-            data = -self.T_spin * log(1 - data / self.T_spin)
         
         # Deal with stokes and slice
         if len(data.shape) == 4:
@@ -398,6 +395,7 @@ class Galaxy:
             builder.append(self.warp_theta)
             builder = builder + self.warp_z
             builder = builder + self.warp_r
+            pass
 
         if self.warp_function == 2:
             assert len(self.warp_z) == 2, "warp_z should have a length of 2 variables in warp_function=2" 
