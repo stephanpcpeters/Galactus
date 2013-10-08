@@ -67,7 +67,7 @@ namespace integrator2 {
     // Precalcs
     // sigma -> 2*sigma**2
     double* sigmatwo = new double[xmax*ymax*zmax];
-#pragma omp parallel for shared(xmax,ymax,zmax,sigmaptr, sigmatwo) private(index)
+    //#pragma omp parallel for shared(xmax,ymax,zmax,sigmaptr, sigmatwo) private(index)
     for (index = 0; index < (xmax * ymax * zmax); index++){
       if (sigmaptr[index] > 0) {
 	  sigmatwo[index] = 2 * sigmaptr[index] * sigmaptr[index];
@@ -82,7 +82,7 @@ namespace integrator2 {
     // Precalcs
     // sigma -> 2*sigma**2
     double* precalc = new double[xmax*ymax*zmax];
-#pragma omp parallel for shared(xmax,ymax,zmax,densityptr,precalc, Tspinptr, sigmaptr) private(index)
+    //#pragma omp parallel for shared(xmax,ymax,zmax,densityptr,precalc, Tspinptr, sigmaptr) private(index)
     for (index = 0; index < (xmax * ymax * zmax); index++){
       if ((densityptr[index]) > 0 && (sigmaptr[index] > 0)){
 	precalc[index] = -2.190e-19 * densityptr[index] / Tspinptr[index] / (sigmaptr[index]);
@@ -105,7 +105,7 @@ namespace integrator2 {
     int xi, yi,vi,dvi,zi;
 
     // Maxiloop, engage!
-#pragma omp parallel for shared(xmax,ymax,zmax,v_delta,v_min,dvi_delta,sigmaptr,vobsptr,sigmatwo,Tspinptr,densityptr,v_n, dvimax,temperaturesptr,maskptr) private(pos,index,tau1,tau2,xi,yi,vi,dvi,v,T,zi)
+    //#pragma omp parallel for shared(xmax,ymax,zmax,v_delta,v_min,dvi_delta,sigmaptr,vobsptr,sigmatwo,Tspinptr,densityptr,v_n, dvimax,temperaturesptr,maskptr) private(pos,index,tau1,tau2,xi,yi,vi,dvi,v,T,zi)
     for (xi = 0; xi < xmax; xi++){
       for (yi = 0; yi < ymax; yi++){
 	for (vi = 0; vi < v_n; vi++){
@@ -193,7 +193,7 @@ namespace integrator2 {
 
     float sqrttwo = sqrt(2);
 
-#pragma omp parallel for private(erf1,erf2,v1,v2,xi,yi,zi,i,pos) shared(v_delta,v_min, xmax, ymax, zmax,sigmaptr,vobsptr,resultsptr,densityptr,v_n, maskptr)
+    //#pragma omp parallel for private(erf1,erf2,v1,v2,xi,yi,zi,i,pos) shared(v_delta,v_min, xmax, ymax, zmax,sigmaptr,vobsptr,resultsptr,densityptr,v_n, maskptr)
     for (vi = 0; vi < v_n; vi++){
       
       // Current velocity borders
@@ -232,7 +232,7 @@ namespace integrator2 {
     }
 
     // multiply by cm_per_pixel_half
-#pragma omp parallel for shared(cm_per_pixel_half,xmax,ymax) private(xi,yi)
+    //#pragma omp parallel for shared(cm_per_pixel_half,xmax,ymax) private(xi,yi)
     for (vi = 0; vi < v_n; vi++){
       for (xi = 0; xi < xmax; xi++){
 	for (yi = 0; yi < ymax; yi++){
