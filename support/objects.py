@@ -218,8 +218,8 @@ class HI:
         
 
         # Flaring
-        x = list(self.flaring_x)# + [self.flaring_x[-1]/3.0857e+16+1e-4, 1e21]
-        y = array(list(self.flaring_y))# + [0, 0] )
+        x = list(self.flaring_x) + [1e25]
+        y = array(list(self.flaring_y) + [self.flaring_y[-1]])
         f_z = interp1d(x, y)
 
         # Surface density
@@ -258,14 +258,14 @@ class HI:
     def get_dKdz_total(self, R,z):
         
         # First part of the equation
-        x = list(self.flaring_x/3.0857e+16) + [self.flaring_x[-1]/3.0857e+16+1e-4, 1e21]
+        x = list(self.flaring_x/3.0857e+16) + [self.flaring_x[-1]/3.0857e+16+1e-4, 1e25]
         y = array(list(self.flaring_y) + [0, 0] )/3.0857e+16
         z0 = interp1d(x, y)  
     
         x = array(self.velocitydispersion_x)/3.0857e+16
         y = array(self.velocitydispersion_y)
         R = R / 3.0857e+16
-        dispersion = interp1d(x, y)
+        dispersion = interp1d(list(x) + [1e25], list(y) + [y[-1]])
         part1 =  -dispersion(R)**2 / (z0(R) )**2
         
         return part1
@@ -282,13 +282,13 @@ class HI:
         else:
             x = list(x) + [x[-1]+1e-4, 1e21]
             y = list(y) + [0, 0] 
-        f = interp1d(x, y)
+        f = interp1d(x, y, bounds_error=False, fill_value=0.0)
         return f(xnew)
 
     def get_surfacedensity(self, xnew):
         """Get the surface density at radius R, in [atoms / m^2]"""
         x, y = self.surfacedensity_x, self.surfacedensity_y
-        f = interp1d(x, y)
+        f = interp1d(x, y, bounds_error=False, fill_value=0.0)
         return f(xnew) * 10**20 * 100 * 100 
 
     def get_enclosedmass(self, xnew):
