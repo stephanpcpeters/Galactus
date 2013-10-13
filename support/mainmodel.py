@@ -57,7 +57,7 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
     if galaxy.halforwhole == "half":
         x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding, \
                         -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding, \
-                        -padding - galaxy.width + 0.5 : galaxy.width+padding : \
+                        -1 - galaxy.width + 0.5 : galaxy.width+1 : \
                              1j*(2*galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
     else:
         x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding, \
@@ -70,7 +70,7 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
 
     # Apply a mask to the data
     if applymask:
-        print "Applying mask"
+        print "> Applying mask"
         x, y, z = apply_mask(x, y, z, galaxy)
 
     # Shift the positions of the center
@@ -146,6 +146,8 @@ def get_v( galaxy, r, theta, z, i, verbose = True):
     if verbose:
         print "> Observed velocities"
     v_obs = v_x * sin(i) + galaxy.v_sys
+
+    v_obs[isnan(v_obs)] = 0
     return v_obs
 
 def get_sigma(galaxy, r, theta, i, verbose = True):
@@ -187,6 +189,7 @@ def get_thickness(galaxy, r, verbose=True):
     z0[isnan(z0)] = 1e60
     z0 = array(z0, dtype=float64)
 
+
     return z0
     
 
@@ -217,7 +220,7 @@ def get_density(galaxy, r, z, z0, verbose = True):
     
 def get_warp(galaxy, r, theta, z, verbose=True):
     """Apply the warping model to the galaxy"""
-
+    return z # hack, no warping
     if verbose:
         print "> Applying warp model"
 
@@ -232,7 +235,6 @@ def model(galaxy, factor=1.0):
     say("Working on galaxy %s" % galaxy.name, "white")
 
     cm_per_pixel = 1000 * galaxy.distance * 4.8481368111E-6 * 3.0856776e+21 * galaxy.cell
-
     # Start the clock
     starttime = time.time()
 
@@ -304,7 +306,8 @@ def model(galaxy, factor=1.0):
         mask = galaxy.mask_VYX
     
 
-    
+    sigma[isnan(sigma)] = 0
+    density[isnan(density)] = 0
 
     # Here we do the integrations
     atoms, T = integrate(density, v_obs, sigma , galaxy.v_cube_min, \
@@ -314,7 +317,7 @@ def model(galaxy, factor=1.0):
 
     # Smooth the beam
     smoothtemperatures = []
-    if not galaxy.beam == False:
+    if galaxy.name[:len("test")] == "test":
         for beamsize in galaxy.beam:
             print "> Smoothing cube with %2.1f arcsec beam" % beamsize
             smoothtemperatures.append(smooth_cube(T.copy(), galaxy, beamsize))
@@ -350,7 +353,8 @@ def model(galaxy, factor=1.0):
     print "  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy, sum2(density)/galaxy.accuracy*cm_per_pixel**3*conversion)
     print "  Output: %s atoms and %e solar masses" % (a,(a)*conversion)
 
+    
 
-    return atoms, smoothtemperatures
+    return None, smoothtemperatures
 
 
