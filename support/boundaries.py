@@ -14,9 +14,9 @@ def get_scales(galaxy):
     scales = []
     for upper, lower in zip(upper_bounds, lower_bounds):
         if upper == None or lower == None:
-            scales.append(1)
+            scales.append(1.0)
         else:
-            scales.append(upper - lower)
+            scales.append(1.0/(upper - lower))
 
     return scales
 
