@@ -1,7 +1,7 @@
 """All the interpolation functions"""
 
 from parameters import Galaxy
-from numpy import ones, ndarray, float64, array, cos, zeros
+from numpy import ones, ndarray, float64, array, cos, zeros, sqrt
 from scipy.interpolate import interp1d
 
 __all__ = ['flaring', 'surfacedensity', 'velocitydispersion', \
@@ -261,8 +261,12 @@ def velocitydispersion_function_34(galaxy, radius):
     # Actual run
     x = galaxy.velocitydispersion_x
     y = galaxy.velocitydispersion_y
-    x = x + [x[-1]+1e-4, 1e21]
-    y = y + [y[-1], y[-1]] 
+    if x[0] > 0.0:
+        x = [0] + list(x) + [x[-1]+1e-4, 1e21]
+        y = [y[0]] + list(y) + [y[-1], y[-1]] 
+    else:
+        x = list(x) + [x[-1]+1e-4, 1e21]
+        y = list(y) + [y[-1], y[-1]] 
     f = interp1d(x, y)
     s = radius.shape
     radius = radius.flatten()
@@ -295,8 +299,12 @@ def flaring_function_34(galaxy, radius):
     # Actual run
     x = galaxy.flaring_x
     y = galaxy.flaring_y
-    x = x + [x[-1]+1e-4,1e21]
-    y = y + [2,2] 
+    if x[0] > 0.0:
+        x = [0] + list(x) + [x[-1]+1e-4, 1e21]
+        y = [y[0]] + list(y) + [y[-1], y[-1]] 
+    else:
+        x = list(x) + [x[-1]+1e-4, 1e21]
+        y = list(y) + [y[-1], y[-1]] 
     f = interp1d(x, y)
     s = radius.shape
     radius = radius.flatten()
@@ -334,8 +342,12 @@ def surfacedensity_function_34(galaxy, radius):
     # Actual run
     x = galaxy.surfacedensity_x
     y = galaxy.surfacedensity_y
-    x = x + [x[-1]+1e-4, 1e21]
-    y = y + [0, 0] 
+    if x[0] > 0.0:
+        x = [0] + list(x) + [x[-1]+1e-4, 1e21]
+        y = [y[0]] + list(y) + [0,0] 
+    else:
+        x = list(x) + [x[-1]+1e-4, 1e21]
+        y = list(y) + [y[-1], y[-1]]
     f = interp1d(x, y)
     s = radius.shape
     radius = radius.flatten()
@@ -375,10 +387,10 @@ def rotationcurve_function_34(galaxy, radius):
     y = galaxy.rotationcurve_y
     if x[0] > 0.0:
         x = [0] + list(x) + [x[-1]+1e-4, 1e21]
-        y = [0] + list(y) + [0, 0] 
+        y = [0] + list(y) + [y[-1], y[-1]] 
     else:
         x = list(x) + [x[-1]+1e-4, 1e21]
-        y = list(y) + [0, 0] 
+        y = list(y) + [y[-1], y[-1]] 
     f = interp1d(x, y)
     s = radius.shape
     radius = radius.flatten()

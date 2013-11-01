@@ -69,7 +69,7 @@ def spline_velocitydispersion(galaxy,width,N=10):
     """Create a B-Spline representation of the velocity dispersion"""
     
     # Create the points
-    x = linspace(0, width, N)
+    x = linspace(0, width, N)[1:]
     y = functions.velocitydispersion(galaxy, x)
     
     # Set those into the galaxy
@@ -88,7 +88,7 @@ def spline_surfacedensity(galaxy,width,N=10):
     """Create a B-Spline representation of the surface density"""
     
     # Create the points
-    x = linspace(0, width, N)
+    x = linspace(0, width, N)[1:]
     y = functions.surfacedensity(galaxy, x) / 1e20
     # Set those into the galaxy
     galaxy.surfacedensity_y = list(y)
@@ -105,7 +105,7 @@ def spline_flaring(galaxy,width,N=10):
     """Create a B-Spline representation of the previous curve"""
     
     # Create the points
-    x = linspace(0, width, N)
+    x = linspace(0, width, N)[1:]
     y = functions.flaring(galaxy, x)
 
     # Set those into the galaxy
