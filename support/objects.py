@@ -277,11 +277,11 @@ class HI:
 
         x, y = self.rotationcurve_x, self.rotationcurve_y
         if x[0] > 0.0:
-            x = [0] + list(x) + [x[-1]+1e-4, 1e21]
-            y = [0] + list(y) + [0, 0] 
+            x = [0] + list(x) 
+            y = [0] + list(y)  
         else:
-            x = list(x) + [x[-1]+1e-4, 1e21]
-            y = list(y) + [0, 0] 
+            x = list(x) 
+            y = list(y) 
         f = interp1d(x, y, bounds_error=False, fill_value=0.0)
         return f(xnew)
 
