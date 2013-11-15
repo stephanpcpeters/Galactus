@@ -1,0 +1,69 @@
+#!/usr/bin/python
+
+"""Main program for the data analysis"""
+
+import matplotlib
+matplotlib.use('agg')
+
+from support.parameters import Galaxy
+from sys import argv
+from support.io import say
+from numpy.random import rand
+from support import spline
+from support.mainmodel import model
+from support.spline import *
+from support.output import save_opacity, save_intensities, save_atoms, \
+    plot_integratedprofile, plot_moment0, plot_moment1, plot_moment2,  \
+    plot_interpolated
+from os import system
+from time import sleep
+from support.fitting import perform_fitting, plot_error
+import support.bayesian2
+from numpy import float64, isnan, arange, array
+from support import masks
+do_fit = True
+
+# Test if the program was started with a model galaxy
+if len(argv) == 2:
+    # in that case use that file
+    parametersfile = argv[1]
+elif len(argv) == 1:
+    # otherwise go for the default
+    print "Please specify a .ini file to start with"
+    print "Usage: %s galaxies/file.ini" % argv[0]
+else:
+    parametersfile = argv[-1]
+    options = argv[1:-1]
+    if ("--no-fit" in options) or ("-N" in options):
+        do_fit = False
+
+
+
+# Initialize the galaxy parameters
+galaxy = Galaxy(parametersfile)
+galaxy.unsmeared_noise = galaxy.noise[0]
+
+galaxy.plotresults = False
+galaxy.dofit       = do_fit
+del parametersfile
+
+
+
+# Check if we need to fit data. Do so if required
+name = galaxy.name
+system("rm -f results/%s-errors.txt" % galaxy.name)
+if galaxy.requires_fitting() and do_fit:  
+
+    # Set the masks
+    galaxy.accuracy = 1
+    galaxy.supersampling = 1
+
+    galaxy.mask_fitting = masks.get_mask_from_maskedcube(galaxy)
+    galaxy = masks.convert_fittingmask_to_VXYmask(galaxy)
+    galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
+    galaxy.maxr = None
+    print "Going to Bayesian MCMC"
+    while True:
+        support.bayesian2.perform_bayesian(galaxy, PV_fit = False)
+
+    
