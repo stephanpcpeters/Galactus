@@ -11,14 +11,12 @@ from os import system
 import functions
 import pylab
 from leastsqbounds import leastsqbound
-from openopt import *
 import boundaries
 import mainmodel
 import masks
 from numpy import sum as sum2
 import numpy.random
-from numpy import log, isnan, arange, amax, float64, array, ones, sqrt
-from openopt import GLP
+from numpy import log, isnan, arange, amax, float64, array, ones, sqrt, absolute
 
 
 def plot_error(data, temperature, galaxy, noise):
@@ -87,7 +85,7 @@ def plot_error_PV(data, temperature, galaxy):
     axis_x = arange(data.shape[2]) - data.shape[2] / 2. \
         - galaxy.shift_y
     axis_v = arange(galaxy.v_cube_N) * galaxy.v_cube_delta \
-        + galaxy.v_cube_min + galaxy.v_cube_delta / 2.
+        + galaxy.v_cube_min + galaxy.v_cube_delta / 2. - galaxy.v_sys
     
     axis_x *= galaxy.cell
 
@@ -111,7 +109,7 @@ def plot_error_PV(data, temperature, galaxy):
     if galaxy.rotationcurve_function == 4 and galaxy.PA_free < 190 and galaxy.PA_free > 170:
 
         xii = array(list(array(galaxy.rotationcurve_x)*galaxy.cell) + list(-array(galaxy.rotationcurve_x)*galaxy.cell))
-        yii = array(list(galaxy.v_sys + array(galaxy.rotationcurve_y)) + list(galaxy.v_sys - array(galaxy.rotationcurve_y)))
+        yii = array(list(array(galaxy.rotationcurve_y)) + list( - array(galaxy.rotationcurve_y)))
 
         x0 = min([axis_x[-1], axis_x[0]])
         x1 = max([axis_x[-1], axis_x[0]])
@@ -139,6 +137,7 @@ def plot_error_PV(data, temperature, galaxy):
                      interpolation="nearest", aspect='auto', origin='lower')
     pylab.colorbar()
 
+
     #pylab.axis(axis_x[0], axis_x[-1], axis_v[0], axis_v[-1])
 
     # Disable some of the axis ticks and labels
@@ -150,10 +149,14 @@ def plot_error_PV(data, temperature, galaxy):
         tick.set_visible(False)
 
     # Difference plot
-    fig.add_axes([0.07, 0.04, 0.95, 0.3])
+    ax3 = fig.add_axes([0.07, 0.04, 0.95, 0.3])
     pylab.imshow(pv_real-pv_model, interpolation="nearest", aspect='auto',
                      extent=[axis_x[0], axis_x[-1], axis_v[0], axis_v[-1]], origin='lower')
     pylab.colorbar()
+
+    ax3.axhline(0, color="white", linestyle="--")
+    ax3.axvline(0, color="white", linestyle="--")
+
 
     # Save the result
     pylab.savefig("results/%s-diagnostic-%s.png" % \
@@ -178,60 +181,32 @@ def determine_error(temperature, galaxy, PV_fit = False):
     # Databuffer placeholder
     errorsum = []
     
+
     # Run over all cubes
     for i in arange(len(temperature)):
     
         # Get the reference image from memory
-        data = galaxy.referenceimage[i].copy()
+        assert galaxy.mask_fitting.shape == galaxy.referenceimage[i].shape, "Fitting mask and input radio cube do not have the same shape!"
+        assert galaxy.mask_fitting.shape == temperature[i].shape, "Fitting mask and model do not have the same shape!"
 
-        # Mask the data if needed
-        if PV_fit:
-            if galaxy.mask_fitting == None:
-                print "> Error based on entire cube, PV mode"
-                #error = sum(data, axis=1) - sum(temperature[i], axis=1)
-                error =  0.5*((sum2(data, axis=1) - sum2(temperature[i], axis=1))**2 / \
-                                  (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
-                                  + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))
-            else:
-                print "> Error based on fitting mask, PV mode"
-                m = galaxy.mask_fitting != 1
-                a = data.copy()
-                a[m] = 0
-                b = temperature[i].copy()
-                b[m] = 0
-                #error = sum2(a, axis=1) - sum2(b, axis=1)
-                error =  0.5*((sum2(a, axis=1) - sum2(b, axis=1))**2 / \
-                                  (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
-                                  + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))
-                del m
+        a = galaxy.referenceimage[i].copy() 
+        b = temperature[i].copy()       
+        if not (galaxy.mask_fitting == None):
+            print "> Error based on entire cube"
         else:
-            if galaxy.mask_fitting == None:
-                print "> Error based on entire cube"
-                #error = data -temperature[i]
-                error =  0.5*((data-temperature[i])**2 / (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
-                                  + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))
-            else:
-                print "> Error based on fitting mask, full cube"
-                m = galaxy.mask_fitting != 1
-                a = data.copy()
-                a[m] = 0
-                b = temperature[i].copy()
-                b[m] = 0
-                error =  0.5*((a-b)**2 / (2*(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2)) \
-                                  + log(galaxy.unsmeared_noise**2 + galaxy.uncertainty**2))
-                del m
-            
+            print "> Error based on fitting mask, full cube"
+            a[galaxy.mask_fitting == 0.0] = 0
+            b[galaxy.mask_fitting == 0.0] = 0
+        error = sqrt(abs((a-b).flatten()) / (galaxy.noise[i]))
         
         error[isnan(error)] = 0
     
-    
         # Check if the error improved. If so, you will want to plot
         errorsum += list(abs(error.flatten())) # was **2
-        del data, error
 
     if sum2(array(errorsum)) < galaxy.best_error:
         print "IMPROVED!"
-        galaxy.best_error = sum2(array(errorsum))
+        galaxy.best_error = sum2(array(errorsum)**2)
     galaxy.plotresults = True
 
 
@@ -289,19 +264,18 @@ def error_array(free_params, *args):
     galaxy.set_free_params(free_params)
       
     # Run the model
-    atoms, temperature = mainmodel.model(galaxy)    
+    temperature = mainmodel.model(galaxy)[1]    
     
     # Calculate the error    
     error = determine_error(temperature, galaxy, PV_fit)
-    print "> Error:       %s\n" % sum2(error)
-    print "> Uncertainty: %s\n"   % galaxy.uncertainty
+    print "> Error:       %s\n" % sum2(error**2)
 
     # Plot the error progression
     galaxy = plot_errorprogression(sum2(error), galaxy, \
                                len(galaxy.get_free_params()))
 
     # Catch NaN
-    temperature[0][isnan(temperature[0])] = 0
+    temperature[0][isnan(temperature[0])] = 100
 
     # Plot intermediate results if desired
     if galaxy.output_intermediates and galaxy.plotresults \
@@ -312,25 +286,7 @@ def error_array(free_params, *args):
 
         if galaxy.requires_interpolated_plots():
             plot_interpolated(galaxy) 
-#        if galaxy.output_cube_visible:
-#            save_atoms(atoms, galaxy)   
-#        name = galaxy.name
-#        
-#        for i in range(len(galaxy.image)):
-#            galaxy.name = "%s-%.1f" % (name, i)
-#
-#            if galaxy.output_moment0:
-#                plot_moment0(temperature[i], galaxy)
-#            if galaxy.output_moment1:
-#                plot_moment1(temperature[i], galaxy)
-#            if galaxy.output_moment2:
-#                plot_moment2(temperature[i], galaxy)
-#            if galaxy.output_integratedprofile:
-#                plot_integratedprofile(temperature[i], galaxy)
-#            if galaxy.output_cube_intensity:
-#                save_intensities(temperature[i], galaxy)    
     galaxy.plotresults = False
-#        galaxy.name = name
 
 
     print "Error consists of %s parts" % len(error)    
@@ -338,10 +294,11 @@ def error_array(free_params, *args):
     return error
 
 
+
 def error_sum(free_params, *args):
     """Returns a single value: sum( error_array())"""
-    result = sum2(error_array(free_params, *args))
-    return result
+
+    return sum2(error_array(free_params, *args)**2)
 
 
 def fit_phase_unconstrained(galaxy, PV_fit = False):
@@ -352,14 +309,16 @@ def fit_phase_unconstrained(galaxy, PV_fit = False):
     
     # Fit the data
     galaxy.fitting_counter = 0
+
     
     upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
+    scales = boundaries.get_scales(galaxy)
+    
 
-
+    # Catch boundary violoations in the input parameters
     a = array(galaxy.get_free_params())
     u = array(upper_bound)
     l = array(lower_bound)
-
     for i, value in enumerate(a):
         if value > u[i]:
             print "Bad upper bound"
@@ -367,107 +326,18 @@ def fit_phase_unconstrained(galaxy, PV_fit = False):
         if value < l[i]:
             print "Bad under bound"
             a[i] = (u[i] - l[i]) / 2. + l[i]
-            
-            
-    galaxy.beam = False
-
-
-    # Fit the data using the initial functions
-    """result = leastsq(error_array, a, \
-                        args=(galaxy, "LEASTSQ_NOBOUNDS"), maxfev=300000)"""
+          
     result = leastsqbound(error_array, a, bounds=bounds, \
-                        args=(galaxy, "LEASTSQ_BOUNDS", PV_fit),full_output=1, \
-                              maxfev=len(galaxy.get_free_params()*100))
-    
+                            args=(galaxy, "LEASTSQ_BOUNDS", PV_fit), \
+                            full_output=1, \
+                            diag=scales,\
+                            maxfev=(len(galaxy.get_free_params())*100))
     error = result[1]
 
     # Set that result
     galaxy.set_free_params(result[0])
 
-
     return galaxy, error
-
-
-
-
-
-
-def fit_phase_constrained(galaxy, PV_fit=False):
-    """ First interpolated parameters fit. 
-
-    We fit the rotationcurve and the surface density here"""
-
-    from support.objects import HI
-
-    def boundary_v(params, galaxy):
-        galaxy.set_free_params(params)
-        
-        hi = HI(galaxy)
-        x = hi.rotationcurve_x[1:]
-        v_gas = hi.get_vgas(x)
-
-        diff = hi.get_vobs(x) - v_gas
-        say("Constraint v: %s" % (sum(diff[diff <= 0]) + 1e-30), "highlightedred")
-        return sum(diff[diff <= 0]) + 1e-30
-
-    
-    def boundary_thickness(params, galaxy, PV_fit):
-        if PV_fit:
-            return 0.01
-
-        galaxy.set_free_params(params)
-        
-        hi = HI(galaxy)
-        x = hi.rotationcurve_x[1:]
-        height = 100 
-        dKdz_total = hi.get_dKdz_total(x, height)
-        dKdz_gas = hi.get_dKdz(x, height)
-        diff = abs(dKdz_total) - abs(dKdz_gas)
-        
-
-        say("Constraint thickness: %s" %( sum(diff[diff <= 0]) + 1e-30), "highlightedred")
-        return sum(diff[diff <= 0]) + 1e-30
-
-    
-
-
-    # Fit the data
-    galaxy.fitting_counter = 0
-    upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
-    scales = boundaries.get_scales(galaxy)
-    
-    cons = ({'type': 'ineq', 'fun': lambda x, galaxy: boundary_v(x, galaxy), 'args': (galaxy,)},\
-            {'type': 'ineq', 'fun': lambda x, galaxy, PV_fit: boundary_thickness(x, galaxy, PV_fit), 'args': (galaxy,PV_fit)})
-
-
-    # Fit the data using the initial functions
-    from scipy.optimize import minimize
-    result = minimize(error_sum,  galaxy.get_free_params(), \
-                        args=(galaxy, "Phase9", PV_fit), method="SLSQP", \
-                                 bounds=bounds, constraints=cons) 
-    say("Solver finished with text: %s" % result["message"], "highlightedgrey")
-
-
-    # Set that result
-    galaxy.set_free_params(result["x"])
-
-    return galaxy, None
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -482,13 +352,13 @@ def perform_fitting(galaxy, constrained=False, PV_fit=False):
     plot_interpolated(galaxy) 
 
     # Check what mode to run
-    if constrained:
-        galaxy, error = fit_phase_constrained(galaxy, PV_fit)
-    else:
-        galaxy, error = fit_phase_unconstrained(galaxy, PV_fit)
+    galaxy, error = fit_phase_unconstrained(galaxy, PV_fit)
 
     # Store the results
     galaxy.save_ini("results/%s.ini" % galaxy.name)
+    
+    # Some plotting output
+    plot_interpolated(galaxy) 
     
     say("My job here is done", color="highlightedmagenta")
 
