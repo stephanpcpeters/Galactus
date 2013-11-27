@@ -117,7 +117,7 @@ def plot_errorprogression(error, galaxy, N):
     galaxy.error_progression = [x, y]
 
     # Store to file
-    if (len(x) % 250) == 0:
+    if (len(x) % (2*N)) == 0:
         f = open("results/%s-errors.txt" % galaxy.name,"w")
         f.write(repr([x,y]))
         f.close()
@@ -211,12 +211,9 @@ def plot_radius_rotationcurve(galaxy, upper_bound=None, lower_bound=None):
     # Extract the rotation curve
     x = arange(0, get_maxr(galaxy), 0.1)
     y = functions.rotationcurve(galaxy, x)
+    if not galaxy.comparison == False:
+        y2 = functions.rotationcurve(galaxy.comparison_model, x)
 
-
-    # Check if there is a comparison rotation curve
-    #if galaxy.comparison != False:
-    #    exec(eval(galaxy.comparison_rotationcurve_function_raw))
-    #    y_comparison = rotationcurve_function(x, galaxy.comparison_rotationcurve_free, galaxy.comparison_rotationcurve_fixed, galaxy.width/2.)
 
     # Get the boundaries
     if upper_bound is None or lower_bound is None:
@@ -236,7 +233,7 @@ def plot_radius_rotationcurve(galaxy, upper_bound=None, lower_bound=None):
     ax1 = fig.add_subplot(111)
     ax1.plot(x*arcsec,y,label="fit")
     if galaxy.comparison != False:
-        ax1.plot(x*arcsec,y_comparison,label="reference")
+        ax1.plot(x*arcsec,y2,label="reference")
     ax1.set_ylabel("km/s")
     ax1.set_xlabel("arcsec")
 
@@ -254,9 +251,15 @@ def plot_radius_rotationcurve(galaxy, upper_bound=None, lower_bound=None):
     ax2.plot(x*kpc, y,label="fit")
     ax2.plot(kpc*array(galaxy.rotationcurve_x),upper_bound, color="black", linestyle="--")
     ax2.plot(kpc*array(galaxy.rotationcurve_x),lower_bound, color="black", linestyle="--")
+
+
+
     if galaxy.comparison != False:
-        ax2.plot(x*kpc,y_comparison,label="reference")
+        ax2.plot(x*kpc,y2,label="reference")
         pylab.legend(loc=4)
+
+
+
     ax2.set_xlabel("kpc")
     ax2.xaxis.set_label_position("top")
     ax2.xaxis.tick_top()
@@ -328,20 +331,19 @@ def plot_radius_PA(galaxy):
 
 def plot_radius_surfacedensity(galaxy):
  
-    #cm_per_pixel = 1000 * galaxy.distance * 4.8481368111E-6 * 3.0856776e+21 * galaxy.cell
     pylab.clf()
-    #x = arange(0,galaxy.surfacedensity_x[-1]+0.001,0.001)
 
     # Fitting result
-    x = arange(0, galaxy.width,0.1)
     x = arange(0, get_maxr(galaxy), 0.1)
     y = functions.surfacedensity(galaxy, x)
 
-    # Reference
-    #if galaxy.comparison != False:
-    #    exec(eval(galaxy.comparison_surfacedensity_function_raw))
-    #    y_comparison = surfacedensity_function(x, galaxy.comparison_surfacedensity_free, galaxy.comparison_surfacedensity_fixed, galaxy.width/2.)
+    if not galaxy.comparison == False:
+        y2 = functions.surfacedensity(galaxy.comparison_model, x)
 
+        #print galaxy.surfacedensity_y
+        #print galaxy.comparison_model.surfacedensity_y
+        #raise SystemExit
+        
 
 
     # Scaling
@@ -354,17 +356,17 @@ def plot_radius_surfacedensity(galaxy):
     ax1 = fig.add_subplot(111)
     ax1.plot(x*arcsec,y/1e20,label="model")
     if galaxy.comparison != False:
-        ax1.plot(x*arcsec,y_comparison/1e20,label="reference")
+        ax1.plot(x*arcsec,y2/1e20,label="reference")
     ax1.set_ylabel(r"$10^{20}$ atoms / cm$^2$")
     ax1.set_xlabel("arcsec")
 
-    if galaxy.surfacedensity_function in [3,4]:
-        ax1.plot(arcsec*array(galaxy.surfacedensity_x),galaxy.surfacedensity_y, "x", color="red")
-
+    #if galaxy.surfacedensity_function in [3,4]:
+    #    ax1.plot(arcsec*array(galaxy.surfacedensity_x),galaxy.surfacedensity_y, "x", color="red")
+    """
     ax2 = fig.add_subplot(111, sharey=ax1)
     ax2.plot(x*kpc, y/1e20,label="model")
     if galaxy.comparison != False:
-        ax2.plot(x*kpc,y_comparison/1e20,label="reference")
+        ax2.plot(x*kpc,y2/1e20,label="reference")
     ax2.set_xlabel("kpc")
     ax2.xaxis.set_label_position("top")
     ax2.xaxis.tick_top()
@@ -373,11 +375,11 @@ def plot_radius_surfacedensity(galaxy):
     ax3 = fig.add_subplot(111, sharex=ax1)
     ax3.plot(x*arcsec, y*solarmasses,label="model")
     if galaxy.comparison != False:
-        ax3.plot(x*arcsec,y_comparison*solarmasses,label="reference")
+        ax3.plot(x*arcsec,y2*solarmasses,label="reference")
         pylab.legend()
     ax3.set_ylabel(r"solar masses / pc$^2$")
     ax3.yaxis.set_label_position("right")
-    ax3.yaxis.tick_right()
+    ax3.yaxis.tick_right()"""
 
 
 
@@ -399,6 +401,9 @@ def plot_radius_flaring(galaxy):
     x = arange(0, galaxy.width,0.1)
     x = arange(0, get_maxr(galaxy), 0.1)
     y = functions.flaring(galaxy, x)
+    if not galaxy.comparison == False:
+        y2 = functions.flaring(galaxy.comparison_model, x)
+
 
     # Reference
     #if galaxy.comparison != False:
@@ -419,8 +424,10 @@ def plot_radius_flaring(galaxy):
     if galaxy.flaring_function in [3,4]:
         ax1.plot(arcsec*array(galaxy.flaring_x),arcsec*array(galaxy.flaring_y), "x", color="red")
 
+
+
     if galaxy.comparison != False:
-        ax1.plot(x*arcsec,y_comparison*arcsec,label="Reference")
+        ax1.plot(arcsec*x,arcsec*y2, "x", color="red")
     ax1.set_ylabel(r"$z_0$ (arcsec)")
     ax1.set_xlabel("arcsec")
 
@@ -428,7 +435,7 @@ def plot_radius_flaring(galaxy):
     ax2 = fig.add_subplot(111, sharey=ax1)
     ax2.plot(x*kpc, y*arcsec,label="Model")
     if galaxy.comparison != False:
-        ax2.plot(x*kpc,y_comparison*arcsec,label="Reference")
+        ax2.plot(x*kpc,y2*arcsec,label="Reference")
     ax2.set_xlabel("kpc")
     ax2.xaxis.set_label_position("top")
     ax2.xaxis.tick_top()
@@ -437,7 +444,7 @@ def plot_radius_flaring(galaxy):
     ax3 = fig.add_subplot(111, sharex=ax1)
     ax3.plot(x*arcsec, y*kpc*2.3548,label="Model")
     if galaxy.comparison != False:
-        ax3.plot(x*arcsec,y_comparison*kpc*2.3548,label="Reference")
+        ax3.plot(x*arcsec,y2*kpc*2.3548,label="Reference")
         pylab.legend()
     ax3.set_ylabel(r"$FWHM_z$ (kpc)")
     ax3.yaxis.set_label_position("right")
@@ -468,6 +475,8 @@ def plot_radius_velocitydispersion(galaxy):
     x = arange(0, get_maxr(galaxy), 0.1)
     y = functions.velocitydispersion(galaxy, x)
 
+    if not galaxy.comparison == False:
+        y2 = functions.velocitydispersion(galaxy.comparison_model, x)
     # Reference
     #if galaxy.comparison != False:
     #    exec(eval(galaxy.comparison_velocitydispersion_function_raw))
@@ -483,7 +492,7 @@ def plot_radius_velocitydispersion(galaxy):
     ax1 = fig.add_subplot(111)
     ax1.plot(x*arcsec,y,label="Model")
     if galaxy.comparison != False:
-        ax1.plot(x*arcsec, y_comparison, label="Reference")
+        ax1.plot(x*arcsec, y2, label="Reference")
     ax1.set_ylabel("km/s")
     ax1.set_xlabel("arcsec")
     
@@ -494,7 +503,7 @@ def plot_radius_velocitydispersion(galaxy):
     ax2 = fig.add_subplot(111, sharey=ax1)
     ax2.plot(x*kpc, y, label="Model")
     if galaxy.comparison != False:
-        ax2.plot(x*kpc, y_comparison, label="Reference")
+        ax2.plot(x*kpc, y2, label="Reference")
         pylab.legend()
     ax2.set_ylabel("km/s")
     ax2.set_xlabel("kpc")
@@ -603,8 +612,6 @@ def save_atoms(atoms,galaxy,datatype="visible"):
 
     # And write to disk
     filename = "results/%s-%s.fits" % (galaxy.name, datatype)
-    if exists(filename):
-        system("rm -f %s" % filename)
     hdu.writeto(filename,clobber=True)
     return
 
@@ -674,8 +681,6 @@ def save_temperatures(intensities,galaxy):
 
     # And write to disk
     filename = "results/%s-temperatures.fits" % galaxy.name
-    if exists(filename):
-        system("rm -f %s" % filename)
     hdu.writeto(filename,clobber=True)
 
     return
@@ -759,8 +764,6 @@ def save_intensities(intensities,galaxy):
 
     # And write to disk
     filename = "results/%s-intensities.fits" % galaxy.name
-    if exists(filename):
-        system("rm -f %s" % filename)
     hdu.writeto(filename, clobber=True)
 
     return
@@ -824,8 +827,7 @@ def save_opacity(tau,galaxy):
 
     # And write to disk
     filename = "results/%s-opacity.fits" % galaxy.name
-    if exists(filename):
-        system("rm -f %s" % filename)
+
     hdu.writeto(filename,clobber=True)
 
     return
