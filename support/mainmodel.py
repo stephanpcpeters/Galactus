@@ -12,7 +12,7 @@ from noise import add_noise
 import time
 from scipy.interpolate import interp1d
 from numpy import float128, float64, array, mgrid, pi, sin, cos, sqrt, \
-                  arctan2, nan, isnan, ones, amax, exp,  zeros, log, ceil
+                  arctan2, nan, isnan, ones, amax, exp,  zeros, log, ceil, empty
 from numpy.random import normal
 from numpy import sum as sum2
 from numpy import abs as abs2
@@ -51,27 +51,46 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
     if verbose:
         print ""
         say("Establishing initial coordinate system",color="cyan")
-        print "> Creating grid (accuracy of %.0f)" % galaxy.accuracy
+        print "> Creating grid (accuracy of %.0f, supersampling of %.0f)" % (galaxy.accuracy, galaxy.supersampling)
 
     # Generate the initial coordinate system
     if galaxy.halforwhole == "half":
-        x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding, \
-                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding, \
-                        -1 - galaxy.width + 0.5 : galaxy.width+1 : \
+        x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding: \
+                             1j*(galaxy.height + 2*padding)*galaxy.supersampling, \
+                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding: \
+                             1j*(galaxy.width + 2*padding)*galaxy.supersampling, \
+                        -padding - galaxy.width + 0.5 : galaxy.width + padding : \
                              1j*(2*galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
     else:
-        x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding, \
-                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding, \
+        x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding:
+                             1j*(galaxy.height + 2*padding)*galaxy.supersampling, \
+                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding:
+                             1j*(galaxy.width + 2*padding)*galaxy.supersampling, \
                         -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding : \
                              1j*(galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
+                             
 
     # Remember the current shape, required to restore the original data after the masking
     shape = x.shape
+
+    # Supersampling
+    if galaxy.supersampling == 2:
+        if verbose:
+            print "> Super-sampling grid scattering"
+        x[::2,::2,:]   += 1./8
+        x[::2,1::2,:]  -= 1./8
+        x[1::2,::2,:]  -= 1./8
+        x[1::2,1::2,:] += 1./8
+        y[::2,::2,:]   += 1./8
+        y[::2,1::2,:]  += 1./8
+        y[1::2,::2,:]  -= 1./8
+        y[1::2,1::2,:] -= 1./8
 
     # Apply a mask to the data
     if applymask:
         print "> Applying mask"
         x, y, z = apply_mask(x, y, z, galaxy)
+        
 
     # Shift the positions of the center
     if verbose:
@@ -189,7 +208,6 @@ def get_thickness(galaxy, r, verbose=True):
     z0[isnan(z0)] = 1e60
     z0 = array(z0, dtype=float64)
 
-
     return z0
     
 
@@ -212,7 +230,7 @@ def get_density(galaxy, r, z, z0, verbose = True):
 
     if verbose:
         print "> Local densities"
-    density = central_density * exp(-z**2 / z0**2)                     # cm^-3
+    density = central_density * exp(-z**2 / z0**2 / 2.)                     # cm^-3
     if verbose:
         print "  Maximum of %.2f atoms per cm^-3\n" % amax(density)
     
@@ -220,7 +238,7 @@ def get_density(galaxy, r, z, z0, verbose = True):
     
 def get_warp(galaxy, r, theta, z, verbose=True):
     """Apply the warping model to the galaxy"""
-    return z # hack, no warping
+    
     if verbose:
         print "> Applying warp model"
 
@@ -263,7 +281,9 @@ def model(galaxy, factor=1.0):
    
     # Get the density
     density = get_density(galaxy, r, z, z0)
+    print "cm per pixel %.4g" % cm_per_pixel
     del r, z0, z
+    
 
     # Convert back to float64 (C++ seems to have problems with 128)
     if galaxy.mask_ZYX == None:
@@ -315,46 +335,63 @@ def model(galaxy, factor=1.0):
                              cm_per_pixel, mask, galaxy)
     del v_obs, sigma, mask
 
+
     # Smooth the beam
     smoothtemperatures = []
-    if galaxy.name[:len("test")] == "test":
+    if not galaxy.beam is None:
         for beamsize in galaxy.beam:
             print "> Smoothing cube with %2.1f arcsec beam" % beamsize
-            smoothtemperatures.append(smooth_cube(T.copy(), galaxy, beamsize))
+            smoothtemperatures.append(smooth_cube(T.copy(), galaxy, beamsize, plot=True))
             del beamsize
     else:
         smoothtemperatures.append(T.copy())
     del T
 
 
+    # Anti-aliasing (join up the supersamples) and remove the padding
+    for j, plane in enumerate(smoothtemperatures):
+        smoothtemperatures[j] = joinback_antialiasing(plane, galaxy)
+
+
     # Noise
     if not galaxy.noise is None and not galaxy.dofit:
         say("\nRandom noise", "cyan")
         for i in range(len(smoothtemperatures)):
-            noise = galaxy.noise[i]
-            print "> Generating noise at %.1f Kelvin" % noise
-            smoothtemperatures[i] = add_noise(smoothtemperatures[i].copy(), galaxy.beam[i], noise, galaxy)
-            del noise
-
-
-    # Convert back to smaller masks
-    for i, value in enumerate(smoothtemperatures):
-        value[isnan(value)] = 0
-        smoothtemperatures[i] = array(value[:,galaxy.padding:-galaxy.padding, galaxy.padding:-galaxy.padding].copy(), dtype=float64)
-        del value, i
-
-
+            print "> Generating noise at %.1f Kelvin" % galaxy.noise[i]
+            smoothtemperatures[i] = add_noise(smoothtemperatures[i].copy(), galaxy.beam[i], galaxy.noise[i], galaxy)
+            
 
     # Some user output
     a = sum2(atoms)
     conversion = 8.41729E-58
     say("\nResults", color="cyan")
     print "> Total runtime", (time.time() - starttime),"seconds\n"
-    print "  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy, sum2(density)/galaxy.accuracy*cm_per_pixel**3*conversion)
+    print "  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy, \
+                                                         sum2(density)/galaxy.accuracy*cm_per_pixel**3*conversion)
     print "  Output: %s atoms and %e solar masses" % (a,(a)*conversion)
 
     
 
-    return None, smoothtemperatures
+    return atoms, smoothtemperatures
 
 
+def joinback_antialiasing(cube, galaxy):
+    """Joins back the supersamples into regular pixels and removes the padding"""
+
+    # Precalcs
+    Nbig1   = galaxy.width*galaxy.supersampling
+    Nbig2   = galaxy.height*galaxy.supersampling
+    Nsmall1 = galaxy.width 
+    Nsmall2 = galaxy.height 
+
+    # Placeholder
+    newplanes = zeros((cube.shape[0], Nsmall2, Nsmall1))
+
+    # Run over all channels
+    for i in range(cube.shape[0]):
+        newplanes[i,:,:] = cube[i, galaxy.padding*galaxy.supersampling:-galaxy.padding*galaxy.supersampling,\
+                                    galaxy.padding*galaxy.supersampling:-galaxy.padding*galaxy.supersampling].reshape(\
+                                    [Nsmall2, Nbig2/Nsmall2, Nsmall1, Nbig1/Nsmall1]).mean(3).mean(1)
+
+
+    return newplanes
