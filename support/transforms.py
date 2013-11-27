@@ -1,89 +1,45 @@
-"""Coordinate transformations"""
+"""Support file for coordinate transforms. 
+
+   The parameter_transformation class allows users to transfer coordinates between 
+   bounded (internal) coordinates and unbounded (external) coordinates"""
+
+from numpy import array, exp, log, isnan
+
+class parameter_transformation:
+    """Support parameter transformation. Only works for fully bounded to unbounded. 
+       Internal coordinates are bounded, external coordinates are unbounded."""
+
+    def __init__(self, lower, upper):
+        assert len(upper) == len(lower), "Length of boundary lists does not match"
+        self.upper = array(upper)
+        self.lower = array(lower)
+        return
+
+    def external_to_internal(self, x):
+        """Convert external parameters to internal ones"""
+        assert len(x) == len(self.lower), "Length of vector x does not match the boundaries.  %s %s" % (len(x), len(self.lower))
+
+        I = lambda E, u, l: (u-l)/(1+exp(-0.01*E)) + l
+
+        return I(x, self.upper, self.lower)
 
 
-import warnings
+    def internal_to_external(self, x):
+        """Convert internal parameters to external ones"""
+        assert len(x) == len(self.lower), "Length of vector x does not match the boundaries. %s %s" % (len(x), len(self.lower))
 
-from numpy import array, take, eye, triu, transpose, dot
-from numpy import empty_like, sqrt, cos, sin, arcsin, arctanh, tanh
+        E = lambda I, u, l: -100 * log((u-l)/(I-l) - 1)
 
-def _internal2external_func(bounds):
-    """
-Make a function which converts between internal (unconstrained) and
-external (constrained) parameters.
-"""
-    ls = [_internal2external_lambda(b) for b in bounds]
-
-    def convert_i2e(xi):
-        xe = empty_like(xi)
-        xe[:] = [l(p) for l, p in zip(ls, xi)]
-        return xe
-
-    return convert_i2e
+        return E(x, self.upper, self.lower)
 
 
-def _internal2external_lambda(bound):
-    """
-Make a lambda function which converts a single internal (uncontrained)
-parameter to a external (constrained) parameter.
-"""
-    a, b = bound
-    upper = max([a,b])
-    lower = min([a,b])
+    def lninternalprior(self, x):
+        """Assuming the internal parameter prior was uniform, this returns the external lnprior"""
+        assert len(x) == len(self.lower), "Length of vector x does not match the boundaries. %s %s" % (len(x), len(self.lower))
 
-    def f(x):
-        a = (tanh(x)+1)/2*(upper-lower)+lower
-        return a
+        prior = lambda I, u, l: 0.01 * exp(-0.01*x)/(1 + exp(-0.01*x))**2
 
-    if lower is None and upper is None: # no constraints
-        return lambda x: x
-    elif upper is None: # only lower bound
-        return lambda x: lower - 1. + sqrt(x * x + 1.)
-    elif lower is None: # only upper bound
-        return lambda x: upper + 1. - sqrt(x * x + 1.)
-    else:
-        return f
+        result = prior(x, self.upper, self.lower)
+        result[isnan(result)] = 0
 
-
-def _external2internal_func(bounds):
-    """
-Make a function which converts between external (constrained) and
-internal (unconstrained) parameters.
-"""
-    ls = [_external2internal_lambda(b) for b in bounds]
-
-    def convert_e2i(xe):
-        xi = empty_like(xe)
-        xi[:] = [l(p) for l, p in zip(ls, xe)]
-        return xi
-
-    return convert_e2i
-
-
-def _external2internal_lambda(bound):
-    """
-Make a lambda function which converts an single external (constrained)
-parameter to a internal (unconstrained) parameter.
-"""
-    a, b = bound
-    upper = max([a,b])
-    lower = min([a,b])
-
-    def f(x):
-        a = 0.01
-        if x > (upper-a):
-            x = upper - a
-        elif x < (lower+a):
-            x = lower + a
-
-        a = arctanh(2*(x-lower)/(upper-lower) - 1)
-        return a
-
-    if lower is None and upper is None: # no constraints
-        return lambda x: x
-    elif upper is None: # only lower bound
-        return lambda x: sqrt((x - lower + 1.) ** 2 - 1)
-    elif lower is None: # only upper bound
-        return lambda x: sqrt((upper - x + 1.) ** 2 - 1)
-    else:
-        return f
-        
+        return result
