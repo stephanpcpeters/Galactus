@@ -2,6 +2,7 @@
 
 from numpy import array, isnan
 from objects import HI
+from support.io import say
 
 def check_hardboundaries(galaxy, upper_bound, lower_bound):
     """Check if none of the parameters is out of bounds""" 
@@ -44,7 +45,6 @@ def check_physics(galaxy):
     if sum( hi.get_vobs(r) < v_gas) > 0:
         say("Observed rotation curve is lower than the theoretical curve based only on the gas", "highlightedred")
         return False
-
 
 
     # Third part: Make sure the model does not violate dK_tot/dz < dK_gas/dz
