@@ -4,9 +4,9 @@ import beam
 import pyfits
 from mainmodel import carthesian_coordinates, cylindrical_coordinates,\
     get_maxr
-from numpy import array, zeros, sum, isnan, float128
+from numpy import array, zeros, sum, isnan, float128, ones, float64
 
-def create_planefittingmask(galaxy):
+def depricated__create_planefittingmask(galaxy):
     """Mask the central plane of the image"""
 
     mask = zeros((galaxy.v_cube_N, galaxy.height, galaxy.width))
@@ -24,18 +24,36 @@ def convert_fittingmask_to_VXYmask(galaxy):
         return galaxy
 
     # Placeholder
-    VXY  = zeros((galaxy.v_cube_N, galaxy.height + 2*galaxy.padding, galaxy.width + 2*galaxy.padding))
+    VXY  = zeros((galaxy.v_cube_N, galaxy.supersampling*(galaxy.height + 2*galaxy.padding), \
+                      galaxy.supersampling*(galaxy.width + 2*galaxy.padding)), dtype=float128)
 
     # Put the fittingmask in
-    VXY[:,galaxy.padding:-galaxy.padding, galaxy.padding:-galaxy.padding] = galaxy.mask_fitting
+    if galaxy.supersampling == 1:
+        VXY[:, galaxy.padding:-galaxy.padding, galaxy.padding:-galaxy.padding] = galaxy.mask_fitting
+    elif galaxy.supersampling == 2:
+        VXY[:,galaxy.padding*galaxy.supersampling:-galaxy.padding*galaxy.supersampling:galaxy.supersampling, \
+                  galaxy.padding*galaxy.supersampling:-galaxy.padding*galaxy.supersampling:galaxy.supersampling] = galaxy.mask_fitting
 
-    # Smooth this
+        VXY[:,galaxy.padding*galaxy.supersampling+1:-galaxy.padding*galaxy.supersampling:galaxy.supersampling, \
+                  galaxy.padding*galaxy.supersampling:-galaxy.padding*galaxy.supersampling:galaxy.supersampling] = galaxy.mask_fitting
+
+        VXY[:,galaxy.padding*galaxy.supersampling:-galaxy.padding*galaxy.supersampling:galaxy.supersampling, \
+                  galaxy.padding*galaxy.supersampling+1:-galaxy.padding*galaxy.supersampling:galaxy.supersampling] = galaxy.mask_fitting
+
+        VXY[:,galaxy.padding*galaxy.supersampling+1:-galaxy.padding*galaxy.supersampling:galaxy.supersampling, \
+                  galaxy.padding*galaxy.supersampling+1:-galaxy.padding*galaxy.supersampling:galaxy.supersampling] = galaxy.mask_fitting
+
+    else:
+        print "Error, supersampling beyond 2 currently unsupported"
+        raise
+
+
+    # Smooth this with the beam
     if not galaxy.beam == False:
-	VXY = 1.0*(beam.smooth_cube(array(VXY, dtype=float128), galaxy, galaxy.beam[0]) > 0.01)
+	VXY = 1.0*( beam.smooth_cube(VXY.astype(float128), galaxy, galaxy.beam[0]) != 0.0)
 
     # Store
     galaxy.mask_VYX = VXY
-
 
     return galaxy
 
@@ -51,23 +69,14 @@ def convert_VXYmask_to_ZYXmask(galaxy):
 
     # Create the template for the new mask
     mask = zeros(shape)
-    del x,y,z,i
+    del x,y,i,z
 
     # Get the old mask
     VYX = galaxy.mask_VYX
-    m   = 1 * (sum(VYX, axis=0) > 0)
+    m   = galaxy.mask_VYX.sum(axis=0) > 0
     for i in range(mask.shape[2]):
         mask[:,:,i] = m
     del m, VYX
-
-
-    # Create the coordinate system
-    #x, y, z, i = carthesian_coordinates(galaxy, verbose=False, padding=0)
-    
-    # Generate the cylindrical system
-    #r, theta = cylindrical_coordinates(x, y, verbose=False)
-
-    #mask[r > get_maxr(galaxy)] = 0
 
     # Set the mask
     galaxy.mask_ZYX = mask
@@ -79,7 +88,7 @@ def get_mask_from_maskedcube(galaxy):
 
     try:
         cube = pyfits.open(galaxy.maskname)[0].data
-        mask = 1*(isnan(cube) == 0)
+        mask = 1.0*(isnan(cube) == 0)
         print "Succesfully loaded mask"
     except:
         print "Unable to apply mask"
