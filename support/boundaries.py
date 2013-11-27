@@ -128,7 +128,6 @@ def get_bounds_rotationcurve(galaxy):
     # Get the image
     data = galaxy.get_boundaries()[:, :, :]
 
-    print galaxy.boundariesname
 
     # The next part corrects the data for the right-hand side fit
     #  if there is a half integer slice, you also get part of the left-hand
@@ -208,7 +207,7 @@ def get_bounds_rotationcurve(galaxy):
 
         else:
             bounds1.append(0)
-            bounds2.append(amax(abs(plane_vv))/2)
+            bounds2.append(amax(abs(plane_vv)))
         
     
     # Diagnostic plot
