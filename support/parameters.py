@@ -256,6 +256,7 @@ class Galaxy:
         print "beam                       ",self.beam, "arcsec"
         print "dispersiontensor           ",self.dispersiontensor,"\t",self.dispersiontensor_free
         print "accuracy level             ",self.accuracy
+        print "supersampling level        ",self.supersampling
         
 
 
@@ -502,6 +503,7 @@ class Galaxy:
         config.set('integrator','intermediate_results', self.output_intermediates)
         config.set('integrator','clip',"%s" % self.clip)
         config.set('integrator','accuracy',"%s" % self.accuracy)
+        config.set('integrator','supersampling',"%s" % self.supersampling)
 
         # CUBE
         config.set('cube','image',self.image)
@@ -677,33 +679,12 @@ class Galaxy:
         # Comparison model
         try:
             self.comparison = config.get("cube", "comparison")
-            self.extract_comparison_model()
-
+            self.comparison_model = Galaxy()
+            self.comparison_model.parse_ini(self.comparison)
+            print "> Succesfully loaded comparison model"
         except:
             self.comparison = False
-            
-            # Rotation curve
-            self.comparison_rotationcurve_function_raw = None
-            self.comparison_rotationcurve_y         = None
-            self.comparison_rotationcurve_x        = None
-
-
-            # Velocity dispersion
-            self.comparison_velocitydispersion_function_raw = None
-            self.comparison_velocitydispersion_y         = None
-            self.comparison_velocitydispersion_x        = None 
-
-
-            # Central density
-            self.comparison_surfacedensity_function_raw = None
-            self.comparison_surfacedensity_y         = None
-            self.comparison_surfacedensity_x        = None
-
-
-            # Flaring
-            self.comparison_flaring_function_raw = None
-            self.comparison_flaring_y         = None
-            self.comparison_flaring_x        = None
+            self.comparison_model = None
             
         # Parse the rest of the parameters
 
@@ -793,7 +774,7 @@ class Galaxy:
         self.output_intermediates  = config.getboolean("integrator","intermediate_results")
 
         # Accuracy
-        self.accuracy  = config.getfloat("integrator","accuracy")
+        #self.accuracy  = config.getfloat("integrator","accuracy")
 
         # Output products
         self.output_radius_rotationcurve      = config.getboolean("output","radius_rotationcurve")
@@ -847,16 +828,20 @@ class Galaxy:
         return
 
 
-    def __init__(self, filename=None):
+    def __init__(self, filename=None, accuracy=2, supersampling=2):
         
+        # Set the supersampling first, otherwise you get problems with masks
+        self.accuracy = accuracy
+        self.supersampling = supersampling
+
         # If supplied with a filename (e.g. gal = galaxy(filename))
         # parse that file
         if not filename is None:
             self.parse_ini(filename)
 
-	# Errors
-	self.error_progression = [[],[]]
-	self.best_error = None
+        # Errors
+        self.error_progression = [[],[]]
+        self.best_error = None
 
         # Initial values
         self.maxr = None
@@ -867,9 +852,9 @@ class Galaxy:
         self.dofit = False
 
         self.mask_boundaries = None
-	self.besterror   = None    # For fitting, what was the best fit so far?
-	self.counter     = None    # How many iterations have we done?
-	self.savecounter = None    # How long ago have we save the best case?
+        self.besterror   = None    # For fitting, what was the best fit so far?
+        self.counter     = None    # How many iterations have we done?
+        self.savecounter = None    # How long ago have we save the best case?
 
 
         # Uncertainty (for Bayesian fitting)
