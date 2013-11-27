@@ -79,7 +79,7 @@ def quick_burn(galaxy):
 
         # Check if the result was interesting enought
         if error.sum() < 1e18:
-            y.append(error)
+            y.append(error.sum())
 
         # Some user output
         say( "\n\nRelative error %.4f" % (error.sum() - initial_optimum), "red")
