@@ -4,8 +4,9 @@ This module only generates the kernel and then sends the actual data to
 the C++ beam2 module."""
 
 import time
+from support.io import say
 import beam2
-from numpy import arange, array, exp, ceil,  sqrt, log, float128,float64
+from numpy import isnan, arange, array, exp, ceil,  sqrt, log, float128,float64
 
 def smooth_cube(cube, galaxy, fwhm, verbose=True, plot=False):
     """Expects a cube of shape VXY and applies a smooth"""
@@ -16,6 +17,11 @@ def smooth_cube(cube, galaxy, fwhm, verbose=True, plot=False):
     # Compensate for the size of the pixel
     pixel = 1 / (2.*sqrt(2.*log(2.)))  # Assume FWHM of pixel can be seen as a Gaussian. Tricky..
     sigma =  sqrt(sigma**2 - pixel**2)
+
+    # Return the input if sigma = 0.0
+    if sigma == 0.0 or isnan(sigma):
+        say("Effective sigma is too small for beam smearing. Not applying.", "highlightedred")
+        return cube
 
     starttime = time.time()
 
