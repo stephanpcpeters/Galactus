@@ -76,7 +76,7 @@ def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, 
         print "\n"
     else:
         say("Log probability was -inf\n" , "highlightedgreen")
-        m = len(galaxy.mask_fitting.flatten())
+        m = len(galaxy.referenceimage[0].flatten())
         error = 1e40 * ones(m)
         prob = -inf
         prior = 0
