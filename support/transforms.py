@@ -43,3 +43,10 @@ class parameter_transformation:
         result[isnan(result)] = 0
 
         return result
+
+    def normalizedcost(self, x, l = 1):
+        """Rescales all variables into a range from 0 to 1 and returns the normalized sum.
+        This is useful for normalizing variations"""
+
+        x = ((array(x) - self.lower) / (self.upper - self.lower))**2 
+        return l*sum(x)
