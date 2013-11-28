@@ -12,6 +12,11 @@ def smooth_cube(cube, galaxy, fwhm, verbose=True, plot=False):
     
     # Convert the FWHM of the beam in arcsec to a sigma in pixels
     sigma = fwhm / galaxy.cell / (2.*sqrt(2.*log(2.)))*galaxy.supersampling
+
+    # Compensate for the size of the pixel
+    pixel = 1 / (2.*sqrt(2.*log(2.)))  # Assume FWHM of pixel can be seen as a Gaussian. Tricky..
+    sigma =  sqrt(sigma**2 - pixel**2)
+
     starttime = time.time()
 
     # New kernel
