@@ -2,7 +2,7 @@
 
 
 from support.transforms import parameter_transformation
-from numpy import array, isnan, inf
+from numpy import array, isnan, inf, ones
 from support.mainmodel import model
 from support.checks import check_all
 from support.io import say
@@ -13,14 +13,17 @@ def calc_error(galaxy, a, b):
     # Tests for NAN parameters. Those are bad.
     if isnan(array(galaxy.get_free_params()).sum()):
         say("One of your parameters has become NAN. Returning very larger error to fool your algorithm", "highlightedred")
-        error = array([1e90])
+        
+        m = len(a.flatten())
+        error = 1e40 * ones(m)
         prob  = -inf
         return error, prob
 
     # Mask the data   
-    m = galaxy.mask_fitting != 1
-    a[m] = 0
-    b[m] = 0
+    if not galaxy.mask_fitting is None:
+        m = galaxy.mask_fitting != 1
+        a[m] = 0
+        b[m] = 0
 
     # Do the actual calculations
     dy = (a-b).flatten()
@@ -35,7 +38,7 @@ def calc_error(galaxy, a, b):
     return error, prob
 
 
-def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, PV_fit=False):
+def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, transformer):
     
     print "\n=====================================================\n"
       
@@ -43,7 +46,7 @@ def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, 
     galaxy.set_free_params(external_params)
 
     # Only run if the boundaries are okay
-    if check_all(galaxy, bounds, upper_bound, lower_bound, PV_fit):
+    if check_all(galaxy, bounds, upper_bound, lower_bound, False):
 
         # Now re-set the variables based on a smoothed version
         galaxy.set_free_params(external_params)
@@ -54,6 +57,9 @@ def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, 
         # Calculate the error    
         error, prob = calc_error(galaxy, temperature, galaxy.referenceimage[0].copy())
 
+        # Normalization cost
+        norm = transformer.normalizedcost(galaxy.get_free_params())
+
         # Calculate the priors
         transformer = parameter_transformation(lower_bound, upper_bound)
         prior = transformer.lninternalprior(external_params).sum()
@@ -62,16 +68,21 @@ def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, 
         ##galaxy = plot_errorprogression(-prob, galaxy, nwalkers)
 
         # User output
-        say("\nError        %.4f" %  error.sum(), "highlightedgreen")
-        say("Probability %s" %  prob, "highlightedgreen")
-        say("Prior       %s\n" %  prior, "highlightedgreen")
+        print "\n"
+        say("Error           %.4f" %  error.sum(), "highlightedgreen")
+        say("Probability    %s" %  prob, "highlightedgreen")
+        say("Prior          %s" %  prior, "highlightedgreen")
+        say("Normalization  %s" %  norm, "highlightedgreen")
+        print "\n"
     else:
         say("Log probability was -inf\n" , "highlightedgreen")
-        error = array([1e90])
+        m = len(galaxy.mask_fitting.flatten())
+        error = 1e40 * ones(m)
         prob = -inf
         prior = 0
+        norm = 0.0
 
-    return prob + prior, error
+    return prob + prior, error + norm/len(error)
 
 
 
@@ -81,4 +92,4 @@ def lnprob2(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound,
     transformer = parameter_transformation(lower_bound, upper_bound)
     params = transformer.external_to_internal(external_params)
 
-    return lnprob(params, galaxy, nwalkers, bounds, upper_bound, lower_bound, PV_fit)[0]
+    return lnprob(params, galaxy, nwalkers, bounds, upper_bound, lower_bound, transformer)[0]
