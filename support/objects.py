@@ -4,12 +4,15 @@
 from scipy.integrate import quad as integrate
 from scipy.misc import derivative
 from scipy.special import ellipe as E
+from copy import deepcopy
 from scipy.special import ellipk as K
+from numpy.random import normal
+from support.parameters import Galaxy
 from scipy.interpolate import interp1d
 from numpy import arange, array, sqrt, linspace, pi, exp, inf, float128, arctan, arccos
 #import ConfigParser
 #import pylab
-
+from support import iniparse
 G = 6.674E-11
 
 class Halo:
@@ -96,22 +99,50 @@ class SMBH:
 
 class Stellar:
     """Stellar parameters file"""
+
     def __init__(self, galaxy):
         self.load(galaxy)
+        self.is_child = False
+        return
+
+    def random_instance(self):
+        """Return a random instance of itself based on the errorbars"""
+        
+        assert not self.is_child, "I am already based on a copy of an instance"
+
+        child = deepcopy(self)
+
+        child.centralmass = normal(self.centralmass, self.centralmass_error)
+        child.scalelength = normal(self.scalelength, self.scalelength_error)
+        child.scaleheight = normal(self.scaleheight, self.scaleheight_error)
+        child.is_child = True
+
+        return child
+
 
     def load(self, name):
         """Get the stellar components"""
+        config = iniparse.ConfigParser()
+        config.read('input/%s-stellar.ini' % name)
+
 
         # Get the parameters
         self.ML = config.getfloat("stellar","ML")
         self.scalelength = config.getfloat("stellar","scalelength")*3.0857e+16 
         self.scaleheight = config.getfloat("stellar","scaleheight")*3.0857e+16 
 
+        self.ML_error = config.getfloat("stellar","ML_error")
+        self.scalelength_error = config.getfloat("stellar","scalelength_error")*3.0857e+16 
+        self.scaleheight_error = config.getfloat("stellar","scaleheight_error")*3.0857e+16 
+
         # Solar flux per m^-3
         self.centralflux = config.getfloat("stellar","centralflux")/float128(3.0857e+16)**3
+        self.centralflux_error = config.getfloat("stellar","centralflux_error")/float128(3.0857e+16)**3
         
         # Solar mass per m^-3
         self.centralmass = self.ML * self.centralflux
+        self.centralmass_error = sqrt((self.ML_error / self.ML)**2 + \
+                                      (self.centralflux_error / self.centralflux)**2) * self.centralmass
 
         # Kilogram per m^-3
         self.centralmass *= 1.988435e30
@@ -147,25 +178,26 @@ class Stellar:
         dr = 3.66574926263e+20 - 3.62865852525e+20
         part2 = (D(R+dr/2) - D(R-dr/2)) / (dr / 3.0857e+16) / (R / 3.0857e+16)
 
-
-
-
-
-
         return part1 + part2
 
 
     def get_enclosedmass(self, xnew):
+
+        centralmass = self.centralmass
+        scalelength = self.scalelength
+        scaleheight = self.scaleheight
     
-        return  self.centralmass * 4 * pi * self.scaleheight * \
-            self.scalelength * (self.scalelength-exp(-xnew/self.scalelength)* (self.scalelength+xnew)) 
-
-
+        return  centralmass * 4 * pi * scaleheight * \
+            scalelength * (scalelength - exp(-xnew/scalelength) * (scalelength+xnew)) 
 
     def get_vstar(self, xnew):
+        """Get the stellar rotation component"""
+
+        xnew = array(xnew)
 
         G = 6.674E-11
-        results = sqrt(G / xnew * array(self.get_enclosedmass(xnew))) / 1000
+        results = sqrt(G / xnew * self.get_enclosedmass(xnew)) / 1000
+
 
         return results
 
@@ -178,9 +210,11 @@ class HI:
         self.load(galaxy)
 
 
-    def load(self, galaxy):
+    def load(self, galaxyname):
         """Get the HI components from the galaxy object"""
-
+        
+        galaxy = Galaxy()
+        galaxy.parse_ini(galaxyname)
 
         # Distance scale
         cell = galaxy.cell
@@ -226,6 +260,10 @@ class HI:
         SD = self.get_surfacedensity(R) # atoms per m^-2
         SD *= 1.67372E-27               # kg per m^-2
         
+        # Convert R and z to meters
+        #R *= 3.0857e+16
+        #z *= 3.0857e+16
+
         # Gravitational constant
         G = 6.674E-11
 
@@ -273,11 +311,11 @@ class HI:
 
         x, y = self.rotationcurve_x, self.rotationcurve_y
         if x[0] > 0.0:
-            x = [0] + list(x) 
-            y = [0] + list(y)  
+            x = [0] + list(x) + [x[-1]+1e-4, 1e21]
+            y = [0] + list(y) + [0, 0] 
         else:
-            x = list(x) 
-            y = list(y) 
+            x = list(x) + [x[-1]+1e-4, 1e21]
+            y = list(y) + [0, 0] 
         f = interp1d(x, y, bounds_error=False, fill_value=0.0)
         return f(xnew)
 
@@ -290,7 +328,7 @@ class HI:
     def get_enclosedmass(self, xnew):
         """Returns the enclosed mass, assuming an infinitely thin disk, in [kg / m^2]"""
         dx = 1e16
-        x = linspace(0, max(xnew), 1000)
+        x = arange(0, max(xnew), dx)
         y = self.get_surfacedensity(x) * 2 * pi * x * dx * 1.67E-24 / 1000 * 1.4
 
         result = []
