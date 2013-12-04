@@ -180,7 +180,6 @@ def plot_radius_warp(galaxy):
     # Scaling
     arcsec = galaxy.cell               
     kpc    = 1000 * galaxy.distance * 4.8481368111E-6 * 3.0856776e+21 * galaxy.cell * 3.24077649E-22
-
     # Initiate the figure
     fig = pylab.figure()
     pylab.clf()
