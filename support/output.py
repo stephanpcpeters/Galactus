@@ -130,19 +130,24 @@ def plot_errorprogression(error, galaxy, N):
         y = y[y < 1e42]
         y = abs(y)
 
-        # Plot
-        pylab.clf()
+        if len(x) > 0:
+            # Plot
+            pylab.clf()
 
-        pylab.plot(x,y)
-        pylab.axhline(min(y), color="black", linestyle="--")
-        pylab.xlabel("iteration number")
-        pylab.ylabel("error")
+            pylab.plot(x,y)
+            pylab.axhline(min(y), color="black", linestyle="--")
+            pylab.xlabel("iteration number")
+            pylab.ylabel("error")
 
-        pylab.savefig("results/%s-errors.png" % galaxy.name)
-        #pylab.savefig("results/%s-errors.eps" % galaxy.name)
-        #pylab.savefig("results/%s-errors.pdf" % galaxy.name)
+            pylab.savefig("results/%s-errors.png" % galaxy.name)
+            #pylab.savefig("results/%s-errors.eps" % galaxy.name)
+            #pylab.savefig("results/%s-errors.pdf" % galaxy.name)
 
         pylab.close('all')
+
+    if (len(y) % (N)) == 0:
+        plot_interpolated(galaxy)
+
     return galaxy
 
 def plot_interpolated(galaxy, vupper_bound=None, vlower_bound=None):
