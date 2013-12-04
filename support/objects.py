@@ -226,10 +226,6 @@ class HI:
         SD = self.get_surfacedensity(R) # atoms per m^-2
         SD *= 1.67372E-27               # kg per m^-2
         
-        # Convert R and z to meters
-        #R *= 3.0857e+16
-        #z *= 3.0857e+16
-
         # Gravitational constant
         G = 6.674E-11
 
@@ -294,7 +290,7 @@ class HI:
     def get_enclosedmass(self, xnew):
         """Returns the enclosed mass, assuming an infinitely thin disk, in [kg / m^2]"""
         dx = 1e16
-        x = arange(0, max(xnew), dx)
+        x = linspace(0, max(xnew), 1000)
         y = self.get_surfacedensity(x) * 2 * pi * x * dx * 1.67E-24 / 1000 * 1.4
 
         result = []
