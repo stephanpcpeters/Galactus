@@ -15,6 +15,31 @@ class Galaxy:
         print "\n",listofnumbers,"\n"
         return [format % i for i in listofnumbers]
     
+    @property
+    def centimeter_per_pixel(self):
+        """Get the amount of centimeters in one pixel"""
+
+        return 1000 * self.distance * 4.8481368111E-6 * 3.0856776e+21 * self.cell
+
+    @property
+    def meter_per_pixel(self):
+        """Amount of meters in one pixel"""
+        return self.centimeter_per_pixel / 100.
+
+    @property
+    def parsec_per_pixel(self):
+        """Get the amount of parsec in one pixel"""
+
+        return self.centimeter_per_pixel / 3.086e18
+
+    @property
+    def kiloparsec_per_pixel(self):
+        """Get the amount of kiloparsec in one pixel"""
+
+        return self.parsec_per_pixel / 1000.0
+
+
+
 
     def extract_comparison_model(self):
         """Only for testing purposes. This function extracts the
