@@ -1,0 +1,584 @@
+#!/usr/bin/python
+"""C&C: Advanced halo fitting. This is where the magic happens"""
+
+import sys
+sys.path.append("../..")
+
+from sys import argv
+import pylab
+import emcee, gzip, cPickle
+from progressbar import ProgressBar
+from scipy.optimize import *
+from numpy import array, linspace, zeros, swapaxes, percentile, mean, arange, abs, sqrt, meshgrid, isnan
+from support.parameters import Galaxy
+from support import costfunctions, boundaries
+from support.objects import Stellar, HI, Halo, HaloGrid, SMBH
+from support.transforms import parameter_transformation
+
+
+from os import chdir
+chdir("../..")
+
+def smooth(data, dx=1):
+    if len(data.shape) == 1:
+        result = zeros(len(data))
+        for i in range(len(data)):
+            result[i] = mean(data[max([0,i-dx]):min([len(data),i+dx+1])])
+
+        return result
+
+    else:
+        result = zeros(data.shape)
+        for i in range(data.shape[1]):
+            result[:,i] = data[:,max([0,i-dx]):min([data.shape[1],i+dx+1])].mean(axis=1)
+            
+
+    return result
+
+def findrange(names, keyword):
+
+    lower, upper = None, None
+
+    for i in arange(len(names)):
+        
+        if (lower is None) and (names[i][:len(keyword)] == keyword):
+            lower = i
+        if (names[i][:len(keyword)] == keyword):
+            upper = i
+        
+    return lower, upper+1
+
+
+def smoothchains(chain, galaxy):
+
+    # Get the names
+    names = galaxy.get_free_names()
+
+    # Get the range
+    if galaxy.rotationcurve_function == 4:
+        a, b = findrange(names, "vrot") 
+        chain[a:b] = smooth(chain[a:b],1)
+
+    # Get the range
+    if galaxy.surfacedensity_function == 4:
+        a, b = findrange(names, "surfacedensity") 
+        chain[a:b] = smooth(chain[a:b],1)
+
+    # Get the range
+    if galaxy.flaring_function == 4:
+        a, b = findrange(names, "flaring") 
+        chain[a:b] = smooth(chain[a:b],1)
+
+    # Get the range
+    if galaxy.velocitydispersion_function == 4:
+        a, b = findrange(names, "sigma") 
+        chain[a:b] = smooth(chain[a:b],1)
+
+
+    return chain
+
+
+def get_sane_sampler(filename, galaxy, N_samples=1000):
+	"""Get a sampler which is based on the internal parameters"""
+
+	# Get the HI sampler
+	print "\nLoading the sampler"
+	sampler = cPickle.loads(gzip.open(filename, 'rb').read())		
+
+
+	# Reshape the chain
+	chain = swapaxes(sampler.chain, 0, 1)
+	chain = chain.reshape(chain.shape[0]*chain.shape[1], chain.shape[2])
+	chain = chain[-N_samples:, :]
+
+	# Get the boundaries
+	upper_bound, lower_bound = boundaries.get_bounds(galaxy)[:2]
+
+	# Create a coordinate tranformer
+	transformer = parameter_transformation(lower_bound, upper_bound)
+
+
+    # Santize the chain to internal coordinates
+	print "\nParsing the sampler into internal coordinates for %s samples" % (sampler.chain.shape[0]*sampler.chain.shape[1]) 
+
+	pbar = ProgressBar()
+	pbar.start()   
+	count = 0
+	for i in range(chain.shape[0]):
+		chain[i,:] = smoothchains(transformer.external_to_internal(chain[i,:]), galaxy)
+		pbar.update(100.0*count / chain.shape[0] )
+		count += 1
+	pbar.finish()
+	return chain
+
+
+def load_base_data(modelname, N_samples=1000):
+	"""Load the various data files"""
+
+	# Get the HI base model
+	galaxy = Galaxy("results/%s.ini" % modelname)
+
+	# Get the Stellar base model
+	stellar = Stellar("tools/hydrostatics/input/%s-stellar.ini" % modelname)
+
+	# Get the sampler
+	chain = get_sane_sampler("results/%s-sampler.pkl.gz" % modelname, galaxy, N_samples=N_samples)
+
+	return galaxy, stellar, chain
+
+
+def various_models(galaxy, stellar, chain, x1=2000, x2=9000, N_samples=10000):
+	"""Return multiple models. We take N samples and between x1 and x2 (in pc)"""
+
+	# The radii to which to fit
+	# Note that we are excluding the outer two points because we have used smoothing
+	r = array(galaxy.rotationcurve_x) * galaxy.parsec_per_pixel # [parsec]
+	r = r[r >= x1] 
+	r = r[r <= x2]
+
+
+	N_positions = len(r)
+
+	height = 100                                               # height in parsec
+
+	# results placeholder
+	v_HI      = zeros((N_positions, N_samples))
+	v_stellar = zeros((N_positions, N_samples))
+	v_total   = zeros((N_positions, N_samples))
+	v_SMBH    = zeros((N_positions, N_samples))
+	F_HI      = zeros((N_positions, N_samples))
+	F_stellar = zeros((N_positions, N_samples))
+	F_total   = zeros((N_positions, N_samples))
+	F_SMBH    = zeros((N_positions, N_samples))
+
+
+	# run over all points
+	print "\nCalculating the forces for the last %s samples" % N_samples
+	pbar = ProgressBar()
+	pbar.start()
+	for i in range(N_samples):
+
+		pbar.update(100.0* i / N_samples)
+
+		# Set the HI parameters
+		galaxy.set_free_params(chain[i,:])
+		neutral_hydrogen = HI(galaxy)
+
+		# Set the stellar parameters
+		stars = stellar.random_instance()
+
+		# Get the rotations from the HI
+		v_HI[:,i]      = neutral_hydrogen.get_vgas(r.copy())
+		v_total[:,i]   = neutral_hydrogen.get_vobs(r.copy())
+		v_stellar[:,i] = stars.get_vstar(r.copy())
+		blackhole      = SMBH(v_HI[:,i].max())
+		v_SMBH[:,i]    = blackhole.get_vSMBH(r.copy())
+
+
+		# Get the forces
+		F_total[:,i]   = neutral_hydrogen.get_dKdz_total(r.copy(), height) 
+		F_HI[:,i]      = neutral_hydrogen.get_dKdz(r.copy(), height)
+		F_stellar[:,i] = stars.get_dKdz(r.copy() , height) 
+		F_SMBH[:,i]    = blackhole.get_dKdz(r.copy() , height) 
+	pbar.finish()
+
+    # Create a results object
+	results = {}
+	results["F_total"]   = F_total
+	results["F_HI"]      = F_HI
+	results["F_stellar"] = F_stellar
+	results["F_SMBH"]    = F_SMBH
+	results["v_HI"]      = v_HI
+	results["v_total"]   = v_total
+	results["v_stellar"] = v_stellar	
+	results["v_SMBH"]    = v_SMBH	
+	results["r"] = r
+	return results
+
+
+
+def get_percentiles(chain):
+	"""Get the percentiles for a particular model"""
+
+	p5  = percentile(chain,  50 - 99.73/2, axis=1)
+	p95 = percentile(chain, 50 + 99.73/2, axis=1)
+	p10 = percentile(chain, 50 - 95.45/2, axis=1)
+	p90 = percentile(chain, 50 + 95.45/2, axis=1)
+	p75 = percentile(chain, 50 - 68.27/2, axis=1)
+	p25 = percentile(chain, 50 + 68.27/2, axis=1)
+
+	return p5,p95,p10,p90,p75,p25
+
+def plot_models(models):
+	"""Plot all models"""
+
+	pylab.figure(1)
+	pylab.title("Rotation")
+
+	pylab.figure(2)
+	pylab.title("Forces")
+
+	r = models['r'] 
+
+	# rotations
+	pylab.figure(1)
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_SMBH"])
+	pylab.fill_between(r, p5,  p95, color="#DD77AA", alpha=0.4)
+	pylab.fill_between(r, p10, p90, color="#AA4477", alpha=0.4)
+	pylab.fill_between(r, p25, p75, color="#771144", alpha=0.4)
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_stellar"])
+	pylab.fill_between(r, p5,  p95, color="#DDDD77", alpha=0.5)
+	pylab.fill_between(r, p10, p90, color="#AAAA44", alpha=0.5)
+	pylab.fill_between(r, p25, p75, color="#777711", alpha=0.5)
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_halo"])
+	pylab.fill_between(r, p5,  p95, color="#DD7777", alpha=0.4)
+	pylab.fill_between(r, p10, p90, color="#AA4444", alpha=0.4)
+	pylab.fill_between(r, p25, p75, color="#771111", alpha=0.4)
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_total"])
+	pylab.fill_between(r, p5,  p95, color="#99CCBB", alpha=0.5)
+	pylab.fill_between(r, p10, p90, color="#44AA88", alpha=0.5)
+	pylab.fill_between(r, p25, p75, color="#117755", alpha=0.5)
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_HI"])
+	pylab.fill_between(r, p5,  p95, color="#77AADD", alpha=0.5)
+	pylab.fill_between(r, p10, p90, color="#4477AA", alpha=0.5)
+	pylab.fill_between(r, p25, p75, color="#114477", alpha=0.5)
+
+	pylab.xlabel("$r$ [pc]")
+	pylab.ylabel("$v\_{rot}$ [km/s]")
+
+	pylab.tight_layout()
+	pylab.savefig("tools/hydrostatics/output/%s-rotationcurve.pdf" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-rotationcurve.png" % models["name"])
+
+
+
+	# Forces
+	pylab.figure(2)
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_SMBH"])
+	pylab.fill_between(r, p5,  p95, color="#DD77AA", alpha=0.4)
+	pylab.fill_between(r, p10, p90, color="#AA4477", alpha=0.4)
+	pylab.fill_between(r, p25, p75, color="#771144", alpha=0.4)
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_stellar"])
+	pylab.fill_between(r, p5,  p95, color="#DDDD77", alpha=0.5)
+	pylab.fill_between(r, p10, p90, color="#AAAA44", alpha=0.5)
+	pylab.fill_between(r, p25, p75, color="#777711", alpha=0.5)
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_total"])
+	pylab.fill_between(r, p5,  p95, color="#99CCBB", alpha=0.5)
+	pylab.fill_between(r, p10, p90, color="#44AA88", alpha=0.5)
+	pylab.fill_between(r, p25, p75, color="#117755", alpha=0.5)
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_halo"])
+	pylab.fill_between(r, p5,  p95, color="#DD7777", alpha=0.4)
+	pylab.fill_between(r, p10, p90, color="#AA4444", alpha=0.4)
+	pylab.fill_between(r, p25, p75, color="#771111", alpha=0.4)
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_HI"])
+	pylab.fill_between(r, p5,  p95, color="#77AADD", alpha=0.5)
+	pylab.fill_between(r, p10, p90, color="#4477AA", alpha=0.5)
+	pylab.fill_between(r, p25, p75, color="#114477", alpha=0.5)
+	pylab.xlabel("$r$ [pc]")
+	pylab.ylabel("$dF/dz$ [km/s]$^2$ / [parsec]$^2$")
+
+	pylab.tight_layout()
+	pylab.savefig("tools/hydrostatics/output/%s-zgradient.pdf" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-zgradient.png" % models["name"])
+
+
+	# Plot the individual points
+	pylab.figure(3)
+	pylab.title("Q")
+	pylab.hist(models["Q"], bins=10)
+	pylab.xlabel("$q$")
+	pylab.ylabel("$N$")
+	pylab.tight_layout()
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_Q.pdf" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_Q.png" % models["name"])
+
+	pylab.figure(4)
+	pylab.title("central density")
+	pylab.xlabel("$\\rho_0$")
+	pylab.ylabel("$N$")
+	pylab.hist(models["centraldensity"], bins=10)
+	pylab.tight_layout()
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_rho0.pdf" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_rho0.png" % models["name"])
+
+	pylab.figure(5)
+	pylab.xlabel("$z_0$")
+	pylab.ylabel("$N$")
+	pylab.title("scalelength")
+	pylab.hist(models["scalelength"], bins=10)
+	pylab.tight_layout()
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_z0.pdf" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_z0.png" % models["name"])
+
+	pylab.show()
+	return
+
+
+def fit_halo(models, i, halomodels, height=100):
+
+	# Get the data from the model
+	F_total = models["F_total"][:,i]  
+	F_HI = models["F_HI"][:,i]       
+	F_stellar = models["F_stellar"][:,i]  
+	F_SMBH = models["F_SMBH"][:,i]  
+	v_HI = models["v_HI"][:,i]        
+	v_total = models["v_total"][:,i]     
+	v_stellar = models["v_stellar"][:,i]  
+	v_SMBH = models["v_SMBH"][:,i]  
+
+
+	# Calculate the best fit to the rotation
+	a = (v_total**2 - v_HI**2 - v_stellar**2 - v_SMBH**2)
+	b = F_total - F_HI - F_stellar - F_SMBH
+
+	"""
+	dv = a - halomodels.v**2
+	dF = abs(b + halomodels.F)
+
+	dv = dv.sum(axis=1)
+	dF = dF.sum(axis=1)
+	
+	Pv = 1.0 / dv
+	PF = 1.0 / dF
+
+	Pv = Pv / Pv.sum()
+	PF = PF / PF.sum()
+
+
+	j = 1.0
+	while True:
+
+		m = (Pv >= (j*Pv.max())) * (PF >= (j*PF.max())) 
+		if sum(m*1) > 0:
+			break
+		else:
+			j = j - 0.01
+
+
+
+	P = Pv*PF
+	# Based on that short-list, pick the best fit to the forces
+	i = arange(len(P[m]))[max(P[m]) == P[m]][0] # find the best scalelength
+
+
+	# Extract the values for that particular case
+	q = halomodels.q.flatten()[m][i]
+	scalelength = halomodels.scalelength.flatten()[m][i]
+	density = halomodels.density.flatten()[m][i]"""
+
+	q = 0.999
+	scalelength = 1300.
+	density = 0.8
+
+
+
+	# Apply feature rescaling
+	a_min = a.min()
+	a_max = a.max()
+	b_min = b.min()
+	b_max = b.max()
+
+	a = (a - a_min) / (a_max - a_min)
+	b = (b - b_min) / (b_max - b_min)
+
+
+	def f(params):
+		[density, q, scalelength] = params
+
+		halo = Halo(density, scalelength, q)
+
+		forces   = halo.get_dKdz(models["r"].copy(), height)
+		forces   = (forces - b_min ) / (b_max - b_min)
+
+		rotation = halo.get_vhalo(models["r"].copy())**2
+		rotation = (rotation - a_min ) / (a_max - a_min)
+
+		dr = abs(a - rotation)
+		dF = (b - forces)**2
+
+		return  sum(dF)/len(forces) + sum(dr)/len(rotation) 
+
+
+
+
+
+	# Then get the rest
+	#bounds = ((0.0, 5.0),  (0.5, 2.0))
+	#result2 = minimize(f, [density, 0.99], method="SLSQP", bounds=bounds, args=(scalelength,))
+	#[density, q] = result2["x"]
+	result2 = fmin(f, [density, q, scalelength])
+	[density, q, scalelength] = result2
+
+
+	fun =  f([density, q, scalelength])
+
+	halo = Halo(density, scalelength, q)
+
+	v = halo.get_vhalo(models["r"].copy())
+	F = -halo.get_dKdz(models["r"].copy(), height)
+
+
+ 
+
+	"""
+	dF = abs(b + halomodels.F)
+
+	dv = dv.sum(axis=1)
+	dF = dF.sum(axis=1)
+	
+	Pv = 1.0 / dv
+	PF = 1.0 / dF
+
+	Pv = Pv / Pv.sum()
+	PF = PF / PF.sum()
+
+
+	j = 1.0
+	while True:
+
+		m = (Pv >= (j*Pv.max())) * (PF >= (j*PF.max())) 
+		if sum(m*1) > 0:
+			break
+		else:
+			j = j - 0.01
+
+
+
+	P = Pv*PF
+	# Based on that short-list, pick the best fit to the forces
+	i = arange(len(P[m]))[max(P[m]) == P[m]][0] # find the best scalelength
+
+
+	# Extract the values for that particular case
+	q = halomodels.q.flatten()[m][i]
+	scalelength = halomodels.scalelength.flatten()[m][i]
+	density = halomodels.density.flatten()[m][i]
+	v = halomodels.v[m,:][i]
+	F = halomodels.F[m,:][i]"""
+
+
+
+
+
+
+
+
+	# Check the values for physics
+	if q < 0.5:
+		fun = 1000
+	if scalelength <= 300 or scalelength >= 2000:
+		fun = 1000
+	if density < 0.0 or density > 10.0:
+		fun = 1000
+
+
+
+
+
+
+
+
+
+	if False:# q > 1.8:
+		print q, scalelength, density
+		pylab.figure(1)
+		pylab.plot(v_total, label="total")
+		pylab.plot(sqrt(v**2 + v_stellar**2 + v_SMBH**2 + v_HI**2), "--", label="combined")
+		pylab.legend()
+
+		pylab.figure(2)
+		pylab.plot(-F_total, label="total")
+		pylab.plot(- F_HI - F_stellar - F_SMBH + F, "--", label="combined")
+		pylab.legend()
+
+		pylab.show()
+
+	return -abs(F), abs(v), q, scalelength, density, fun
+
+
+
+
+def fit_halos(models):
+
+	# Generate the fitting template
+	#halomodels = HaloGrid(models["r"], name=models["name"])
+	halomodels = None
+
+	# Templates
+	Qs               = zeros(models["v_total"].shape[1])
+	centraldensities = zeros(models["v_total"].shape[1])
+	scalelengths     = zeros(models["v_total"].shape[1])
+	funs              = zeros(models["v_total"].shape[1])
+	vs               = zeros((models["v_total"].shape[0], models["v_total"].shape[1]))
+	Fs               = zeros((models["v_total"].shape[0], models["v_total"].shape[1]))
+	
+
+	print "\nFitting models"
+
+	pbar = ProgressBar()
+	pbar.start()   
+	for i in range(models["v_total"].shape[1]):
+		F, v, q, scalelength, density, fun = fit_halo(models, i, halomodels)
+		Qs[i] = q
+		centraldensities[i] = density
+		funs[i] = fun
+		scalelengths[i] = scalelength
+		vs[:,i] = v
+		Fs[:,i] = F
+		pbar.update(100.0 * i / models["v_total"].shape[1])
+	pbar.finish()
+
+	m = funs <= 100.3 # was 0.3
+
+	print "Valid models:", sum(1*m)
+
+	# Set the results
+	models["Q"] = Qs[m]
+	models["centraldensity"] = centraldensities[m]
+	models["scalelength"] = scalelengths[m]
+	models["v_halo"] = vs[:,m]
+	models["F_halo"] = Fs[:,m]
+
+	return models
+
+def parse(modelname, N_samples=500):
+
+	"""Main routine"""
+
+	# Get the various data files
+	galaxy, stellar, sampler = load_base_data(modelname, N_samples=N_samples)
+
+	# Fit the models to the data
+ 	models = various_models(galaxy, stellar, sampler, N_samples=N_samples)
+
+ 	# Set the model name
+ 	models['name'] = galaxy.name
+
+ 	# Fit all the models
+	models = fit_halos(models)
+
+	# Plot the result
+ 	plot_models(models)
+	return
+
+
+
+
+
+
+if __name__ == "__main__":
+
+	if len(argv) != 2:
+		print "Usage: %s modelname"
+		raise SystemExit
+
+	parse(argv[1])
