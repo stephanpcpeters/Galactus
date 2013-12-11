@@ -14,6 +14,9 @@ from support.parameters import Galaxy
 from support import costfunctions, boundaries
 from support.objects import Stellar, HI, Halo, HaloGrid, SMBH
 from support.transforms import parameter_transformation
+from support import iniparse
+from os.path import exists
+
 
 
 from os import chdir
@@ -112,19 +115,40 @@ def get_sane_sampler(filename, galaxy, N_samples=1000):
 	return chain
 
 
-def load_base_data(modelname, N_samples=1000):
+def join_chains(chain1, chain2):
+	"""Take the average of the two chains"""
+
+	print "\nJoining the two chains"
+	assert chain1.shape == chain2.shape, "Shape of chains does not match"
+
+	tmp = zeros((chain1.shape[0], chain1.shape[1], 2))
+	tmp[:,:,0] = chain1
+	tmp[:,:,1] = chain2
+	tmp = tmp.mean(axis=2)
+
+	assert chain1.shape == tmp.shape, "Output chain shape does not make sense"
+
+	return tmp
+
+def load_base_data(settings):
 	"""Load the various data files"""
 
 	# Get the HI base model
-	galaxy = Galaxy("results/%s.ini" % modelname)
+	galaxy_left  = Galaxy(settings["HI_left"])
+	galaxy_right = Galaxy(settings["HI_left"])
 
 	# Get the Stellar base model
-	stellar = Stellar("tools/hydrostatics/input/%s-stellar.ini" % modelname)
+	stellar_left  = Stellar(settings["stellar_left"])
+	#stellar_right = Stellar(settings["stellar_right"]) # TODO
 
 	# Get the sampler
-	chain = get_sane_sampler("results/%s-sampler.pkl.gz" % modelname, galaxy, N_samples=N_samples)
+	chain_left = get_sane_sampler(settings["sampler_left"], galaxy_left, settings["N"])
+	chain_right = get_sane_sampler(settings["sampler_right"], galaxy_right, settings["N"])
 
-	return galaxy, stellar, chain
+	# Combine the chains
+	chain = join_chains(chain_left, chain_right)
+
+	return galaxy_right, stellar_left, chain
 
 
 def various_models(galaxy, stellar, chain, x1=2000, x2=9000, N_samples=10000):
@@ -336,14 +360,25 @@ def fit_halo(models, i, halomodels, height=100):
 	v_SMBH = models["v_SMBH"][:,i]  
 
 
+	# HACK
+	v_SMBH = v_stellar = 0.0
+	F_stellar = F_SMBH = 0.0
+
+
 	# Calculate the best fit to the rotation
 	a = (v_total**2 - v_HI**2 - v_stellar**2 - v_SMBH**2)
 	b = F_total - F_HI - F_stellar - F_SMBH
 
-	"""
-	dv = a - halomodels.v**2
-	dF = abs(b + halomodels.F)
 
+	print "F_total", F_total
+	print "F_HI", F_HI
+	print "F_stellar", F_stellar
+	print "F_SMBH", F_SMBH
+	
+	dv = (a - halomodels.v**2)**2
+	dF = (b - halomodels.F)**2
+
+	print "dv shape", dv.shape
 	dv = dv.sum(axis=1)
 	dF = dF.sum(axis=1)
 	
@@ -357,95 +392,7 @@ def fit_halo(models, i, halomodels, height=100):
 	j = 1.0
 	while True:
 
-		m = (Pv >= (j*Pv.max())) * (PF >= (j*PF.max())) 
-		if sum(m*1) > 0:
-			break
-		else:
-			j = j - 0.01
-
-
-
-	P = Pv*PF
-	# Based on that short-list, pick the best fit to the forces
-	i = arange(len(P[m]))[max(P[m]) == P[m]][0] # find the best scalelength
-
-
-	# Extract the values for that particular case
-	q = halomodels.q.flatten()[m][i]
-	scalelength = halomodels.scalelength.flatten()[m][i]
-	density = halomodels.density.flatten()[m][i]"""
-
-	q = 0.999
-	scalelength = 1300.
-	density = 0.8
-
-
-
-	# Apply feature rescaling
-	a_min = a.min()
-	a_max = a.max()
-	b_min = b.min()
-	b_max = b.max()
-
-	a = (a - a_min) / (a_max - a_min)
-	b = (b - b_min) / (b_max - b_min)
-
-
-	def f(params):
-		[density, q, scalelength] = params
-
-		halo = Halo(density, scalelength, q)
-
-		forces   = halo.get_dKdz(models["r"].copy(), height)
-		forces   = (forces - b_min ) / (b_max - b_min)
-
-		rotation = halo.get_vhalo(models["r"].copy())**2
-		rotation = (rotation - a_min ) / (a_max - a_min)
-
-		dr = abs(a - rotation)
-		dF = (b - forces)**2
-
-		return  sum(dF)/len(forces) + sum(dr)/len(rotation) 
-
-
-
-
-
-	# Then get the rest
-	#bounds = ((0.0, 5.0),  (0.5, 2.0))
-	#result2 = minimize(f, [density, 0.99], method="SLSQP", bounds=bounds, args=(scalelength,))
-	#[density, q] = result2["x"]
-	result2 = fmin(f, [density, q, scalelength])
-	[density, q, scalelength] = result2
-
-
-	fun =  f([density, q, scalelength])
-
-	halo = Halo(density, scalelength, q)
-
-	v = halo.get_vhalo(models["r"].copy())
-	F = -halo.get_dKdz(models["r"].copy(), height)
-
-
- 
-
-	"""
-	dF = abs(b + halomodels.F)
-
-	dv = dv.sum(axis=1)
-	dF = dF.sum(axis=1)
-	
-	Pv = 1.0 / dv
-	PF = 1.0 / dF
-
-	Pv = Pv / Pv.sum()
-	PF = PF / PF.sum()
-
-
-	j = 1.0
-	while True:
-
-		m = (Pv >= (j*Pv.max())) * (PF >= (j*PF.max())) 
+		m = (Pv >= (j*Pv.max()))# * (PF >= (j*PF.max())) 
 		if sum(m*1) > 0:
 			break
 		else:
@@ -462,47 +409,29 @@ def fit_halo(models, i, halomodels, height=100):
 	q = halomodels.q.flatten()[m][i]
 	scalelength = halomodels.scalelength.flatten()[m][i]
 	density = halomodels.density.flatten()[m][i]
-	v = halomodels.v[m,:][i]
-	F = halomodels.F[m,:][i]"""
 
+	halo = Halo(density, scalelength, q)
 
+	v = halo.get_vhalo(models["r"].copy())
+	F = halo.get_dKdz(models["r"].copy(), height)
+	print "F_HALO", F
 
-
-
-
-
-
-	# Check the values for physics
-	if q < 0.5:
-		fun = 1000
-	if scalelength <= 300 or scalelength >= 2000:
-		fun = 1000
-	if density < 0.0 or density > 10.0:
-		fun = 1000
-
-
-
-
-
-
-
-
-
-	if False:# q > 1.8:
+ 
+	if True:# q > 1.8:
 		print q, scalelength, density
 		pylab.figure(1)
-		pylab.plot(v_total, label="total")
+		pylab.plot(v_total, label="observed")
 		pylab.plot(sqrt(v**2 + v_stellar**2 + v_SMBH**2 + v_HI**2), "--", label="combined")
 		pylab.legend()
 
 		pylab.figure(2)
-		pylab.plot(-F_total, label="total")
-		pylab.plot(- F_HI - F_stellar - F_SMBH + F, "--", label="combined")
+		pylab.plot(F_total, label="observed")
+		pylab.plot(F_HI + F_stellar + F_SMBH + F, "--", label="combined")
 		pylab.legend()
 
 		pylab.show()
 
-	return -abs(F), abs(v), q, scalelength, density, fun
+	return -abs(F), abs(v), q, scalelength, density, 1
 
 
 
@@ -510,8 +439,8 @@ def fit_halo(models, i, halomodels, height=100):
 def fit_halos(models):
 
 	# Generate the fitting template
-	#halomodels = HaloGrid(models["r"], name=models["name"])
-	halomodels = None
+	halomodels = HaloGrid(models["r"], name=models["name"])
+	#halomodels = None
 
 	# Templates
 	Qs               = zeros(models["v_total"].shape[1])
@@ -550,15 +479,62 @@ def fit_halos(models):
 
 	return models
 
-def parse(modelname, N_samples=500):
+
+def get_settings(filename):
+	"""Load all relevant settings from the main file"""
+
+	settings = {}
+	filename = "tools/hydrostatics/" + filename
+	assert exists(filename), "Main control file does not exist! " + filename
+
+
+	# Create a config object from the ini
+	config = iniparse.ConfigParser()
+	config.read(filename)
+
+	# Get the radii
+	settings["r1"] = config.getfloat("radii", "r1")
+	settings["r2"] = config.getfloat("radii", "r2")
+	settings["N"] = config.getint("fitting", "N")
+
+	# Get the name
+	settings["name"] = config.get("main", "name")
+
+	# Get the sampler filenames
+	settings["sampler_left"] = config.get("sampler", "left")
+	settings["sampler_right"] = config.get("sampler", "right")
+
+	# Get the galaxies filenames
+	settings["HI_left"] = config.get("HI", "left")
+	settings["HI_right"] = config.get("HI", "right")
+
+	# Get the stellar data filenames
+	settings["stellar_left"] = config.get("stellar", "left")
+	settings["stellar_right"] = config.get("stellar", "right")
+
+	# Check that all files exist
+	assert exists(settings['stellar_left']), "Left stellar object does not exists"
+	assert exists(settings['stellar_right']), "Right stellar object does not exists"
+	assert exists(settings['stellar_left']), "Left stellar object does not exists"
+	assert exists(settings['stellar_right']), "Right stellar object does not exists"
+	assert exists(settings['HI_left']), "Left HI object does not exists"
+	assert exists(settings['HI_right']), "Right HI object does not exists"
+
+	return settings
+
+
+def parse(filename):
 
 	"""Main routine"""
 
+	# Get the settings
+	settings = get_settings(filename)
+
 	# Get the various data files
-	galaxy, stellar, sampler = load_base_data(modelname, N_samples=N_samples)
+	galaxy, stellar, sampler = load_base_data(settings)
 
 	# Fit the models to the data
- 	models = various_models(galaxy, stellar, sampler, N_samples=N_samples)
+ 	models = various_models(galaxy, stellar, sampler, x1=settings["r1"], x2=settings["r2"], N_samples=settings["N"])
 
  	# Set the model name
  	models['name'] = galaxy.name
