@@ -9,7 +9,7 @@ import pylab
 import emcee, gzip, cPickle
 from progressbar import ProgressBar
 from scipy.optimize import *
-from numpy import array, linspace, zeros, swapaxes, percentile, mean, arange, abs, sqrt, meshgrid, isnan
+from numpy import array, linspace, zeros, swapaxes, percentile, arctan, arccos,pi, mean, arange, abs, sqrt, meshgrid, isnan
 from support.parameters import Galaxy
 from support import costfunctions, boundaries
 from support.objects import Stellar, HI, Halo, HaloGrid, SMBH
@@ -17,6 +17,12 @@ from support.transforms import parameter_transformation
 from support import iniparse
 from os.path import exists
 
+
+G = 6.67384E-11 # N m^2 / kg^2
+centimeter_per_parsec = 3.086e18
+meter_per_parsec      = centimeter_per_parsec / 100
+hydrogen_atom_in_kg   = 1.673533e-27
+solarmass_in_kg     = 1.988435e30
 
 
 from os import chdir
@@ -358,11 +364,13 @@ def fit_halo(models, i, halomodels, height=100):
 	v_total = models["v_total"][:,i]     
 	v_stellar = models["v_stellar"][:,i]  
 	v_SMBH = models["v_SMBH"][:,i]  
-
+	r = models["r"]
 
 	# HACK
 	v_SMBH = v_stellar = 0.0
 	F_stellar = F_SMBH = 0.0
+
+
 
 
 	# Calculate the best fit to the rotation
@@ -370,68 +378,116 @@ def fit_halo(models, i, halomodels, height=100):
 	b = F_total - F_HI - F_stellar - F_SMBH
 
 
-	print "F_total", F_total
-	print "F_HI", F_HI
-	print "F_stellar", F_stellar
-	print "F_SMBH", F_SMBH
-	
-	dv = (a - halomodels.v**2)**2
-	dF = (b - halomodels.F)**2
 
-	print "dv shape", dv.shape
-	dv = dv.sum(axis=1)
-	dF = dF.sum(axis=1)
-	
-	Pv = 1.0 / dv
-	PF = 1.0 / dF
+	# ======== FIT ROTATION CURVE ==========
 
-	Pv = Pv / Pv.sum()
-	PF = PF / PF.sum()
+	def v(rho0, Rc, q):
 
+		if q == 1.0:
+			q = 0.999
+		q = complex(q)
+		fq = q * arccos(q) / sqrt(1-q**2)
 
-	j = 1.0
-	while True:
+		# Convert to SI
+		density = rho0 / meter_per_parsec**3 * solarmass_in_kg
+		r0 = Rc * meter_per_parsec
+		x = r * meter_per_parsec
 
-		m = (Pv >= (j*Pv.max()))# * (PF >= (j*PF.max())) 
-		if sum(m*1) > 0:
-			break
-		else:
-			j = j - 0.01
+		vh2inf = 4 * pi * G * density * r0**2 * fq
+		gamma = sqrt(1-q**2)/q
+		alpha = (1-q**2) * r0**2
+		vh2 = vh2inf * (1 - (gamma / arctan(gamma)) \
+			    * (q**2 * r0**2 / (x**2 + alpha))**0.5 \
+				* arctan((r0**2 + alpha) / (q**2 * r0**2)))
+
+		return  sqrt(vh2)/1000
 
 
+	def f(params):
+		"""Fit the rotation assuming a spherical halo"""
 
-	P = Pv*PF
-	# Based on that short-list, pick the best fit to the forces
-	i = arange(len(P[m]))[max(P[m]) == P[m]][0] # find the best scalelength
+		[rho0, Rc, q ] = params
+
+		return abs(a - v(rho0, Rc, q)**2).sum()
 
 
-	# Extract the values for that particular case
-	q = halomodels.q.flatten()[m][i]
-	scalelength = halomodels.scalelength.flatten()[m][i]
-	density = halomodels.density.flatten()[m][i]
+	[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9])
 
-	halo = Halo(density, scalelength, q)
+	print rho0, Rc, q
 
+	pylab.plot(r, sqrt(v_total**2-v_HI**2), "--")
+	pylab.plot(r, v(rho0, Rc, q))
+
+	pylab.show()
+
+
+	"""
+	# ========== FIT THE HALO ===============
+	def f(params):
+
+		[q] = params
+		if q == 1.0:
+			q = 0.9999
+		q = complex(q)
+
+		fq = q * arccos(q) / sqrt(1 - q**2)
+		density = (v_inf*1000)**2 / (4*pi*G) * 1 / ((Rc*meter_per_parsec)**2 * fq)
+		density = density  / solarmass_in_kg * meter_per_parsec**3 
+
+		forces = Halo(density, Rc, q).get_dKdz(r.copy(), height)
+
+		return ((b - forces)**2).sum()
+
+
+	# Get the best fit to q
+	[q] = fmin(f, [0.99])
+	q = complex(q)
+
+	fq = q * arccos(q) / sqrt(1 - q**2)
+	density = (v_inf*1000)**2 / (4*pi*G) * 1 / ((Rc*meter_per_parsec)**2 * fq)
+	density = abs(density  / solarmass_in_kg * meter_per_parsec**3 )
+	q = abs(q)
+
+
+	"""
+
+	density = (v_inf*1000)**2 / (4*pi*G) / (Rc*meter_per_parsec)**2
+	density = abs(density  / solarmass_in_kg * meter_per_parsec**3 )
+	q = 1
+	scalelength = Rc
+
+
+	print "q           ", abs(q)
+	print "v_inf       ", v_inf, "km/s"
+	print "rho_0       ", abs(density), "M_sun / pc^3"
+	print "scalelength ", Rc, "pc"
+
+
+
+
+
+
+
+
+	halo = Halo(density, Rc, q)
 	v = halo.get_vhalo(models["r"].copy())
 	F = halo.get_dKdz(models["r"].copy(), height)
-	print "F_HALO", F
 
  
 	if True:# q > 1.8:
-		print q, scalelength, density
 		pylab.figure(1)
-		pylab.plot(v_total, label="observed")
-		pylab.plot(sqrt(v**2 + v_stellar**2 + v_SMBH**2 + v_HI**2), "--", label="combined")
+		pylab.plot(models['r'], v_total, label="observed")
+		pylab.plot(models['r'], sqrt(v**2 + v_stellar**2 + v_SMBH**2 + v_HI**2), "--", label="combined")
 		pylab.legend()
 
 		pylab.figure(2)
-		pylab.plot(F_total, label="observed")
-		pylab.plot(F_HI + F_stellar + F_SMBH + F, "--", label="combined")
+		pylab.plot(models['r'], F_total, label="observed")
+		pylab.plot(models['r'], F_HI + F_stellar + F_SMBH + F, "--", label="combined")
 		pylab.legend()
 
 		pylab.show()
 
-	return -abs(F), abs(v), q, scalelength, density, 1
+	return -abs(F), abs(v), q, Rc, density, 1
 
 
 
@@ -439,8 +495,8 @@ def fit_halo(models, i, halomodels, height=100):
 def fit_halos(models):
 
 	# Generate the fitting template
-	halomodels = HaloGrid(models["r"], name=models["name"])
-	#halomodels = None
+	#halomodels = HaloGrid(models["r"], name=models["name"])
+	halomodels = None
 
 	# Templates
 	Qs               = zeros(models["v_total"].shape[1])
