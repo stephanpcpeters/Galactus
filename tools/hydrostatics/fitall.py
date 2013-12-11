@@ -278,6 +278,11 @@ def plot_models(models):
 	pylab.fill_between(r, p10, p90, color="#4477AA", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#114477", alpha=0.5)
 
+	p5,p95,p10,p90,p75,p25 = get_percentiles(sqrt(models["v_HI"]**2 + models["v_SMBH"]**2 + models["v_stellar"]**2 + models["v_halo"]**2))
+	pylab.fill_between(r, p5,  p95, color="#C0C0C0", alpha=0.5)
+	pylab.fill_between(r, p10, p90, color="#CCCCCC", alpha=0.5)
+	pylab.fill_between(r, p25, p75, color="#666666", alpha=0.5)
+
 	pylab.xlabel("$r$ [pc]")
 	pylab.ylabel("$v\_{rot}$ [km/s]")
 
@@ -313,6 +318,19 @@ def plot_models(models):
 	pylab.fill_between(r, p5,  p95, color="#77AADD", alpha=0.5)
 	pylab.fill_between(r, p10, p90, color="#4477AA", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#114477", alpha=0.5)
+
+
+	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_HI"] + models["F_SMBH"] + models["F_stellar"] + models["F_halo"])
+	pylab.fill_between(r, p5,  p95, color="#C0C0C0", alpha=0.5)
+	pylab.fill_between(r, p10, p90, color="#CCCCCC", alpha=0.5)
+	pylab.fill_between(r, p25, p75, color="#666666", alpha=0.5)
+
+
+
+
+
+
+
 	pylab.xlabel("$r$ [pc]")
 	pylab.ylabel("$dF/dz$ [km/s]$^2$ / [parsec]$^2$")
 
@@ -367,15 +385,15 @@ def fit_halo(models, i, halomodels, height=100):
 	r = models["r"]
 
 	# HACK
-	v_SMBH = v_stellar = 0.0
-	F_stellar = F_SMBH = 0.0
+	#v_SMBH = v_stellar = 0.0
+	#F_stellar = F_SMBH = 0.0
 
 
 
 
 	# Calculate the best fit to the rotation
-	a = (v_total**2 - v_HI**2 - v_stellar**2 - v_SMBH**2)
-	b = F_total - F_HI - F_stellar - F_SMBH
+	v_fit = (v_total**2 - v_HI**2 - v_stellar**2 - v_SMBH**2)
+	F_fit = F_total - F_HI - F_stellar - F_SMBH
 
 
 
@@ -400,81 +418,83 @@ def fit_halo(models, i, halomodels, height=100):
 			    * (q**2 * r0**2 / (x**2 + alpha))**0.5 \
 				* arctan((r0**2 + alpha) / (q**2 * r0**2)))
 
-		return  sqrt(vh2)/1000
+		return abs(sqrt(vh2)/1000)
 
+	def F(R, z, rho0, scalelength, q):
+	
+		def getFz(R, height, rho0, scalelength, q):
+			"""Calculate the vertical force Fz"""
+
+			# Do the calculations
+			# (based on Sackett 1994)
+			density = rho0 / meter_per_parsec**3 * solarmass_in_kg
+			z       = height * meter_per_parsec
+			r       = R.copy() * meter_per_parsec
+			r0      = scalelength * meter_per_parsec
+			q       = complex(q)
+
+			# Do the calculations
+			# (based on Sackett 1994)
+			v_H2 = sqrt(4 * pi * G * density * r0**2 * q * arccos(q) / sqrt(1-q**2))
+
+			alpha = (1 - q**2)*r0**2
+			b = z**2 + r**2 + (1 - q**2) * r0**2
+			c = z**2
+
+			h = sqrt(b**2 - 4*alpha*c)
+			gamma = sqrt(1-q**2) / q
+			mu = sqrt(2*c / (b+h))
+			nu = sqrt(2*c / (b-h))
+
+			Fz = -v_H2**2 * z * gamma / (h * arctan(gamma)) * \
+			           (arctan(gamma*mu) / (gamma*mu) - arctan(gamma*nu) / (gamma*nu))
+
+			return Fz
+	    
+		# Take the derivative of Fz
+		dKdz = (getFz(R, z+1, rho0, scalelength, q) - getFz(R, z-1, rho0, scalelength, q)) / (2*meter_per_parsec)
+
+		# Convert from N kg / m^2 to N kg / pc^2
+		dKdz *= meter_per_parsec**2 / 1000**2
+		return -abs(dKdz)
+
+
+	def rescale(x, reference):
+
+		return (x - reference.min()) / (reference.max() - reference.min())
 
 	def f(params):
 		"""Fit the rotation assuming a spherical halo"""
 
 		[rho0, Rc, q ] = params
 
-		return abs(a - v(rho0, Rc, q)**2).sum()
+		v0 = v_fit
+		v1 = v(rho0, Rc, q)**2
+		F0 = F_fit
+		F1 = F(models["r"].copy(), 100, rho0, Rc, q)
+
+		v0 = rescale(v0, v_fit)
+		v1 = rescale(v1, v_fit)
+		F0 = rescale(F0, F_fit)
+		F1 = rescale(F1, F_fit)
+
+		vrot   = (abs(v0-v1)).sum()
+		forces = ((F0-F1)**2).sum()
+		
+		#print vrot, forces
+
+		return forces + vrot
 
 
-	[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9])
+	[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9], disp=False, maxiter=1000, maxfun=4000)
 
-	print rho0, Rc, q
+	error = f([rho0, Rc, q ] )
 
-	pylab.plot(r, sqrt(v_total**2-v_HI**2), "--")
-	pylab.plot(r, v(rho0, Rc, q))
-
-	pylab.show()
-
-
-	"""
-	# ========== FIT THE HALO ===============
-	def f(params):
-
-		[q] = params
-		if q == 1.0:
-			q = 0.9999
-		q = complex(q)
-
-		fq = q * arccos(q) / sqrt(1 - q**2)
-		density = (v_inf*1000)**2 / (4*pi*G) * 1 / ((Rc*meter_per_parsec)**2 * fq)
-		density = density  / solarmass_in_kg * meter_per_parsec**3 
-
-		forces = Halo(density, Rc, q).get_dKdz(r.copy(), height)
-
-		return ((b - forces)**2).sum()
-
-
-	# Get the best fit to q
-	[q] = fmin(f, [0.99])
-	q = complex(q)
-
-	fq = q * arccos(q) / sqrt(1 - q**2)
-	density = (v_inf*1000)**2 / (4*pi*G) * 1 / ((Rc*meter_per_parsec)**2 * fq)
-	density = abs(density  / solarmass_in_kg * meter_per_parsec**3 )
-	q = abs(q)
-
-
-	"""
-
-	density = (v_inf*1000)**2 / (4*pi*G) / (Rc*meter_per_parsec)**2
-	density = abs(density  / solarmass_in_kg * meter_per_parsec**3 )
-	q = 1
-	scalelength = Rc
-
-
-	print "q           ", abs(q)
-	print "v_inf       ", v_inf, "km/s"
-	print "rho_0       ", abs(density), "M_sun / pc^3"
-	print "scalelength ", Rc, "pc"
-
-
-
-
-
-
-
-
-	halo = Halo(density, Rc, q)
-	v = halo.get_vhalo(models["r"].copy())
-	F = halo.get_dKdz(models["r"].copy(), height)
+	v = v(rho0, Rc, q)
+	F = F(models["r"].copy(), 100, rho0, Rc, q)
 
  
-	if True:# q > 1.8:
+	if False:# q > 1.8:
 		pylab.figure(1)
 		pylab.plot(models['r'], v_total, label="observed")
 		pylab.plot(models['r'], sqrt(v**2 + v_stellar**2 + v_SMBH**2 + v_HI**2), "--", label="combined")
@@ -487,7 +507,7 @@ def fit_halo(models, i, halomodels, height=100):
 
 		pylab.show()
 
-	return -abs(F), abs(v), q, Rc, density, 1
+	return -abs(F), abs(v), q, Rc, rho0, error, 1
 
 
 
@@ -502,7 +522,8 @@ def fit_halos(models):
 	Qs               = zeros(models["v_total"].shape[1])
 	centraldensities = zeros(models["v_total"].shape[1])
 	scalelengths     = zeros(models["v_total"].shape[1])
-	funs              = zeros(models["v_total"].shape[1])
+	funs             = zeros(models["v_total"].shape[1])
+	Mhalos           = zeros(models["v_total"].shape[1])
 	vs               = zeros((models["v_total"].shape[0], models["v_total"].shape[1]))
 	Fs               = zeros((models["v_total"].shape[0], models["v_total"].shape[1]))
 	
@@ -512,17 +533,18 @@ def fit_halos(models):
 	pbar = ProgressBar()
 	pbar.start()   
 	for i in range(models["v_total"].shape[1]):
-		F, v, q, scalelength, density, fun = fit_halo(models, i, halomodels)
+		F, v, q, scalelength, density, fun, Mhalo = fit_halo(models, i, halomodels)
 		Qs[i] = q
 		centraldensities[i] = density
 		funs[i] = fun
 		scalelengths[i] = scalelength
 		vs[:,i] = v
 		Fs[:,i] = F
+		Mhalos[i] = Mhalo
 		pbar.update(100.0 * i / models["v_total"].shape[1])
 	pbar.finish()
 
-	m = funs <= 100.3 # was 0.3
+	m = funs <= 2
 
 	print "Valid models:", sum(1*m)
 
@@ -532,7 +554,18 @@ def fit_halos(models):
 	models["scalelength"] = scalelengths[m]
 	models["v_halo"] = vs[:,m]
 	models["F_halo"] = Fs[:,m]
+	models["M_halo"] = Mhalos[m]
 
+	# Also set the unused ones
+	models["F_total"] = models["F_total"][:,m]  
+	models["F_HI"] = models["F_HI"][:,m]       
+	models["F_stellar"] = models["F_stellar"][:,m]  
+	models["F_SMBH"] = models["F_SMBH"][:,m]  
+	models["v_HI"] = models["v_HI"][:,m]        
+	models["v_total"] = models["v_total"][:,m]     
+	models["v_stellar"] = models["v_stellar"][:,m]  
+	models["v_SMBH"] = models["v_SMBH"][:,m]  
+#
 	return models
 
 
