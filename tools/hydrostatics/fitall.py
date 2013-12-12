@@ -9,7 +9,7 @@ import pylab
 import emcee, gzip, cPickle
 from progressbar import ProgressBar
 from scipy.optimize import *
-from numpy import array, linspace, zeros, swapaxes, percentile, arctan, arccos,pi, mean, arange, abs, sqrt, meshgrid, isnan
+from numpy import array, linspace, zeros, swapaxes, percentile, arctan, complex128,arccos,pi, mean, arange, abs, sqrt, meshgrid, isnan
 from support.parameters import Galaxy
 from support import costfunctions, boundaries
 from support.objects import Stellar, HI, Halo, HaloGrid, SMBH
@@ -17,6 +17,7 @@ from support.transforms import parameter_transformation
 from scipy.integrate import quad
 from support import iniparse
 from os.path import exists
+from astropy.nddata.convolution.convolve import convolve_fft
 
 
 G = 6.67384E-11 # N m^2 / kg^2
@@ -30,6 +31,12 @@ from os import chdir
 chdir("../..")
 
 def smooth(data, dx=1):
+
+	window = [1,2,4,2,1]
+	result = convolve_fft(data, window, normalize_kernel=True, ignore_edge_zeros=True )
+	assert len(result) == len(data)
+	return result	
+	"""
     if len(data.shape) == 1:
         result = zeros(len(data))
         for i in range(len(data)):
@@ -41,9 +48,8 @@ def smooth(data, dx=1):
         result = zeros(data.shape)
         for i in range(data.shape[1]):
             result[:,i] = data[:,max([0,i-dx]):min([data.shape[1],i+dx+1])].mean(axis=1)
-            
+            """
 
-    return result
 
 def findrange(names, keyword):
 
@@ -116,6 +122,7 @@ def get_sane_sampler(filename, galaxy, N_samples=1000):
 	count = 0
 	for i in range(chain.shape[0]):
 		chain[i,:] = smoothchains(transformer.external_to_internal(chain[i,:]), galaxy)
+		#chain[i,:] = transformer.external_to_internal(chain[i,:])
 		pbar.update(100.0*count / chain.shape[0] )
 		count += 1
 	pbar.finish()
@@ -240,7 +247,7 @@ def get_percentiles(chain):
 
 	return p5,p95,p10,p90,p75,p25
 
-def plot_models(models):
+def plot_models(models, settings):
 	"""Plot all models"""
 
 	pylab.figure(1)
@@ -288,8 +295,8 @@ def plot_models(models):
 	pylab.ylabel("$v\_{rot}$ [km/s]")
 
 	pylab.tight_layout()
-	pylab.savefig("tools/hydrostatics/output/%s-rotationcurve.pdf" % models["name"])
-	pylab.savefig("tools/hydrostatics/output/%s-rotationcurve.png" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-rotationcurve.pdf" % settings["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-rotationcurve.png" % settings["name"])
 
 
 
@@ -336,47 +343,48 @@ def plot_models(models):
 	pylab.ylabel("$dF/dz$ [km/s]$^2$ / [parsec]$^2$")
 
 	pylab.tight_layout()
-	pylab.savefig("tools/hydrostatics/output/%s-zgradient.pdf" % models["name"])
-	pylab.savefig("tools/hydrostatics/output/%s-zgradient.png" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-zgradient.pdf" % settings["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-zgradient.png" % settings["name"])
 
 
 	# Plot the individual points
 	pylab.figure(3)
 	pylab.title("Q")
-	pylab.hist(models["Q"], bins=10)
+	pylab.hist(models["Q"], bins=16)
 	pylab.xlabel("$q$")
 	pylab.ylabel("$N$")
 	pylab.tight_layout()
-	pylab.savefig("tools/hydrostatics/output/%s-histogram_Q.pdf" % models["name"])
-	pylab.savefig("tools/hydrostatics/output/%s-histogram_Q.png" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_Q.pdf" % settings["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_Q.png" % settings["name"])
 
 	pylab.figure(4)
 	pylab.title("central density")
 	pylab.xlabel("$\\rho_0$")
 	pylab.ylabel("$N$")
-	pylab.hist(models["centraldensity"], bins=10)
+	pylab.hist(models["centraldensity"], bins=16)
 	pylab.tight_layout()
-	pylab.savefig("tools/hydrostatics/output/%s-histogram_rho0.pdf" % models["name"])
-	pylab.savefig("tools/hydrostatics/output/%s-histogram_rho0.png" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_rho0.pdf" % settings["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_rho0.png" % settings["name"])
 
 	pylab.figure(5)
 	pylab.xlabel("$z_0$")
 	pylab.ylabel("$N$")
 	pylab.title("scalelength")
-	pylab.hist(models["scalelength"], bins=10)
+	pylab.hist(models["scalelength"], bins=16)
 	pylab.tight_layout()
-	pylab.savefig("tools/hydrostatics/output/%s-histogram_z0.pdf" % models["name"])
-	pylab.savefig("tools/hydrostatics/output/%s-histogram_z0.png" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_z0.pdf" % settings["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_z0.png" % settings["name"])
 
 
 	pylab.figure(6)
-	pylab.xlabel("$M$ [M$\_\\odot$ / pc$^3$]")
+	pylab.xlabel("")
 	pylab.ylabel("$N$")
-	pylab.title("Mass")
-	pylab.hist(models["M_halo"], bins=10)
+	pylab.title("Error distribution")
+	pylab.hist(models["funs"], bins=16)
+	pylab.axvline(settings['threshold'], color="red")
 	pylab.tight_layout()
-	pylab.savefig("tools/hydrostatics/output/%s-histogram_mass.pdf" % models["name"])
-	pylab.savefig("tools/hydrostatics/output/%s-histogram_mass.png" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_mass.pdf" % settings["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_mass.png" % settings["name"])
 
 
 	pylab.show()
@@ -432,39 +440,63 @@ def fit_halo(models, i, halomodels, height=100):
 
 		return abs(sqrt(vh2)/1000)
 
-	def F(R, z, rho0, scalelength, q):
+	def get_F(R, height, rho0, scalelength, q):
+		"""Calculate the vertical force Fz"""
+
+		# Do the calculations
+		# (based on Sackett 1994)
+		density = rho0 / meter_per_parsec**3 * solarmass_in_kg
+		z       = height * meter_per_parsec
+		r       = R.copy() * meter_per_parsec
+		r0      = scalelength * meter_per_parsec
+
+		density = complex128(density)
+		z = complex128(z)
+		r0 = complex128(r0)
+		q = complex128(q)
+		r = r.astype(complex128)
+
+		# Do the calculations
+		# (based on Sackett 1994)
+		v_H = sqrt(4 * pi * G * density * r0**2 * q * arccos(q) / sqrt(1-q**2)) # checks out
+
+		a = (1 - q**2)*r0**2                  # klopt
+		b = z**2 + r**2 + (1 - q**2) * r0**2  # klopt
+		c = z**2                              # klopt
+
+		h = sqrt(b**2 - 4*a*c)                # klopt
+		gamma = sqrt(1-q**2) / q              # klopt
+		mu = sqrt(2*c / (b+h))                # klopt
+		nu = sqrt(2*c / (b-h))                # klopt
+
+		Fz = -v_H**2 * z * gamma / (h * arctan(gamma)) * \
+		           (arctan(gamma*mu) / (gamma*mu) - arctan(gamma*nu) / (gamma*nu))
+		Fr = -v_H**2 * r * gamma / (h * arctan(gamma)) * \
+					(mu**2 / (mu**2 - 1) * (arctan(gamma*mu) / (gamma*mu) - arctan(gamma)/gamma) -\
+					nu**2 / (nu**2 - 1) * (arctan(gamma*nu) / (gamma*nu) - arctan(gamma)/gamma)) 
+		 
+
+		return Fz, Fr
+
+	def get_Fz(R, height, rho0, scalelength, q):
+		"""Get the vertical force"""
+		return get_F(R, height, rho0, scalelength, q)[0]
+
+
+	def get_Fr(R, height, rho0, scalelength, q):
+		"""Get the radial force"""
+		return get_F(R, height, rho0, scalelength, q)[1]
+
+	def get_v(R, height, rho0, scalelength, q):
+		"""Get the rotation in km/s"""
+		F = abs(get_Fr(R, height, rho0, scalelength, q))
+		x = R * meter_per_parsec
+		return sqrt(F*x) / 1000
+
+	def get_dKdz(R, z, rho0, scalelength, q):
 	
-		def getFz(R, height, rho0, scalelength, q, r):
-			"""Calculate the vertical force Fz"""
-
-			# Do the calculations
-			# (based on Sackett 1994)
-			density = rho0 / meter_per_parsec**3 * solarmass_in_kg
-			z       = height * meter_per_parsec
-			r       = R.copy() * meter_per_parsec
-			r0      = scalelength * meter_per_parsec
-			q       = complex(q)
-
-			# Do the calculations
-			# (based on Sackett 1994)
-			v_H2 = sqrt(4 * pi * G * density * r0**2 * q * arccos(q) / sqrt(1-q**2))
-
-			alpha = (1 - q**2)*r0**2
-			b = z**2 + r**2 + (1 - q**2) * r0**2
-			c = z**2
-
-			h = sqrt(b**2 - 4*alpha*c)
-			gamma = sqrt(1-q**2) / q
-			mu = sqrt(2*c / (b+h))
-			nu = sqrt(2*c / (b-h))
-
-			Fz = -v_H2**2 * z * gamma / (h * arctan(gamma)) * \
-			           (arctan(gamma*mu) / (gamma*mu) - arctan(gamma*nu) / (gamma*nu))
-
-			return Fz
-	    
 		# Take the derivative of Fz
-		dKdz = (getFz(R, z+1, rho0, scalelength, q, r) - getFz(R, z-1, rho0, scalelength, q, r)) / (2*meter_per_parsec)
+		dKdz = (get_Fz(R, z+1, rho0, scalelength, q) - get_Fz(R, z-1, rho0, scalelength, q)) / (2*meter_per_parsec)
 
 		# Convert from N kg / m^2 to N kg / pc^2
 		dKdz *= meter_per_parsec**2 / 1000**2
@@ -481,17 +513,18 @@ def fit_halo(models, i, halomodels, height=100):
 		[rho0, Rc, q ] = params
 
 		v0 = array(list(v_fit))
-		v1 = v(rho0, Rc, q, array(list(r)))**2
+		#v1 = v(rho0, Rc, q, array(list(r)))**2
+		v1 = get_v(models["r"].copy(), 100, rho0, Rc, q)**2
 		F0 = F_fit
-		F1 = F(models["r"].copy(), 100, rho0, Rc, q)
+		F1 = get_dKdz(models["r"].copy(), 100, rho0, Rc, q)
 
 		v0 = rescale(v0, v_fit)
 		v1 = rescale(v1, v_fit)
 		F0 = rescale(F0, F_fit)
 		F1 = rescale(F1, F_fit)
 
-		vrot   = (abs(v0-v1)).sum()
-		forces = ((F0-F1)**2).sum()
+		vrot   = ((v0-v1)**2).sum() / len(r) / 2
+		forces = ((F0-F1)**2).sum() / len(r) / 2
 		
 		#print vrot, forces
 
@@ -501,39 +534,22 @@ def fit_halo(models, i, halomodels, height=100):
 
 	[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9], disp=False, maxiter=1000, maxfun=4000, args=(models["r"].copy(),))
 
-	#bounds = ((0.0, 10.0), (100.0, 10000), (0.5, 1.5))
-	#[rho0, Rc, q ] = minimize(f, [0.8, 800, 0.9], bounds=bounds, method='SLSQP')["x"]
+	#bounds = ((0.0, 10.0), (100.0, 10000), (0.5, 5.5))
+	#[rho0, Rc, q ] = minimize(f, [0.8, 800, 0.9], bounds=bounds, method='SLSQP', args=(models["r"].copy(),))["x"]
 
 
 
 	error = f([rho0, Rc, q ], models["r"].copy())
 	ve = v(rho0, Rc, q, models["r"].copy())
-	F = F(models["r"].copy(), 100, rho0, Rc, q)
+	F = get_dKdz(models["r"].copy(), 100, rho0, Rc, q)
 
-
-	print rho0, Rc, q, error
+	print rho0, Rc, q
 
 	# Check if the values are at least physical
 	if q < 0 or Rc < 0 or rho0 < 0:
-		error = 1e9
-
-	if error < 2:
-
-		x = linspace(0,models["r"].max(), 100)
-		y = v(rho0, Rc, q, x)
-		pylab.plot(x,y)
-		pylab.show()
+		error = 1
 
 
-
-	# Calculate the halo mass out to 50 kpc
-	#f = lambda r, z, rho, r0, q: 2*pi*r*(rho * r0**2) / (r0**2 + r**2 + z**2 / q**2)
-	#g = lambda z, rho, r0, q, d: quad(f, 0, d, args=(z, rho, r0, q))[0]
-	#h = lambda rho, r0, q, d: 2*quad(g, 0, d, args=(rho, r0, q, d))[0] / solarmass_in_kg
-	#d = 50000*meter_per_parsec
-	#mass = h(rho0/ meter_per_parsec**3 * solarmass_in_kg, Rc*meter_per_parsec, q, d)
-	mass = 1
-	
  
 	if False:# q > 1.8:
 		pylab.figure(1)
@@ -548,12 +564,12 @@ def fit_halo(models, i, halomodels, height=100):
 
 		pylab.show()
 
-	return -abs(F), abs(ve), q, Rc, rho0, error, mass
+	return -abs(F), abs(ve), q, Rc, rho0, error, 1
 
 
 
 
-def fit_halos(models):
+def fit_halos(models, settings):
 
 	# Generate the fitting template
 	#halomodels = HaloGrid(models["r"], name=models["name"])
@@ -585,7 +601,7 @@ def fit_halos(models):
 		pbar.update(100.0 * i / models["v_total"].shape[1])
 	pbar.finish()
 
-	m = funs <= 2
+	m = funs <= settings['threshold']
 
 
 	print "Valid models:", sum(1*m)
@@ -598,6 +614,7 @@ def fit_halos(models):
 	models["v_halo"] = vs[:,m]
 	models["F_halo"] = Fs[:,m]
 	models["M_halo"] = Mhalos[m]
+	models["funs"]   = funs
 
 	# Also set the unused ones
 	models["F_total"] = models["F_total"][:,m]  
@@ -628,6 +645,7 @@ def get_settings(filename):
 	settings["r1"] = config.getfloat("radii", "r1")
 	settings["r2"] = config.getfloat("radii", "r2")
 	settings["N"] = config.getint("fitting", "N")
+	settings["threshold"] = config.getfloat("fitting", "threshold")
 
 	# Get the name
 	settings["name"] = config.get("main", "name")
@@ -668,14 +686,11 @@ def parse(filename):
 	# Fit the models to the data
  	models = various_models(galaxy, stellar, sampler, x1=settings["r1"], x2=settings["r2"], N_samples=settings["N"])
 
- 	# Set the model name
- 	models['name'] = settings['name']
-
  	# Fit all the models
-	models = fit_halos(models)
+	models = fit_halos(models, settings)
 
 	# Plot the result
- 	plot_models(models)
+ 	plot_models(models, settings)
 	return
 
 
