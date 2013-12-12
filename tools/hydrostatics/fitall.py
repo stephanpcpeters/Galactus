@@ -458,25 +458,55 @@ def fit_halo(models, i, halomodels, height=100):
 
 		# Do the calculations
 		# (based on Sackett 1994)
-		v_H = sqrt(4 * pi * G * density * r0**2 * q * arccos(q) / sqrt(1-q**2)) # checks out
 
-		a = (1 - q**2)*r0**2                  # klopt
-		b = z**2 + r**2 + (1 - q**2) * r0**2  # klopt
-		c = z**2                              # klopt
 
-		h = sqrt(b**2 - 4*a*c)                # klopt
-		gamma = sqrt(1-q**2) / q              # klopt
-		mu = sqrt(2*c / (b+h))                # klopt
-		nu = sqrt(2*c / (b-h))                # klopt
 
-		Fz = -v_H**2 * z * gamma / (h * arctan(gamma)) * \
-		           (arctan(gamma*mu) / (gamma*mu) - arctan(gamma*nu) / (gamma*nu))
-		Fr = -v_H**2 * r * gamma / (h * arctan(gamma)) * \
-					(mu**2 / (mu**2 - 1) * (arctan(gamma*mu) / (gamma*mu) - arctan(gamma)/gamma) -\
-					nu**2 / (nu**2 - 1) * (arctan(gamma*nu) / (gamma*nu) - arctan(gamma)/gamma)) 
+
+		v_H = lambda G, density, r0, q: sqrt(4 * pi * G * density * r0**2 * q * arccos(q) / sqrt(1-q**2)) # checks out
+
+		a = lambda q, r0: (1 - q**2) * r0**2             
+		b = lambda z, r, q, r0: z**2 + r**2 + (1 - q**2) * r0**2 
+		c = lambda z: z**2                              
+
+		h     = lambda z, r, q, r0:    sqrt(b(z, r, q, r0)**2 - 4 * a(q, r0) * c(z))                
+		gamma = lambda q:              sqrt(1-complex(q)**2) / q                
+		nu    = lambda z, r, q, r0: sqrt(complex(2.)*c(z) / (b(z, r, q, r0) - h(z, r, q, r0)))  
+		mu    = lambda z, r, q, r0: sqrt(complex(2.)*c(z) / (b(z, r, q, r0) + h(z, r, q, r0)))                
+
+
+
+
+
+
+		Fz = lambda G, density, r0, q, z, r: -v_H(G, density, r0, q)**2 * z * gamma(q) / (h(z, r, q, r0) * arctan(gamma(q))) * \
+		           (arctan(gamma(q)*mu( z, r, q, r0)) / (gamma(q)*mu( z, r, q, r0)) - arctan(gamma(q)*nu( z, r, q, r0)) / (gamma(q)*nu( z, r, q, r0)))
+
+
+		Fr = lambda G, density, r0, q, z, r: -v_H(G, density, r0, q)**2 * r * gamma(q) / (h(z, r, q, r0) * arctan(gamma(q))) * \
+					(mu( z, r, q, r0)**2 / (mu( z, r, q, r0)**2 - 1) * (arctan(gamma(q)*mu( z, r, q, r0)) / (gamma(q)*mu( z, r, q, r0)) - arctan(gamma(q))/gamma(q)) -\
+					nu( z, r, q, r0)**2 / (nu( z, r, q, r0)**2 - 1) * (arctan(gamma(q)*nu( z, r, q, r0)) / (gamma(q)*nu( z, r, q, r0)) - arctan(gamma(q))/gamma(q))) 
 		 
 
-		return Fz, Fr
+		# Lots of self-checks. Self-checks are good.
+		assert a(0.5, 11) == 90.75
+		assert b(1, 2, 0.5, 11) == 95.75
+		assert c(1) == 1.
+		assert ("%.5g" % h(1,2,0.5,11)) == "93.835"
+		assert '1.7321' == ("%.5g" % gamma(0.5))
+		assert '1.022' == ("%.5g" % nu(1.,2.,0.5,11.))
+		assert '0.10271' == ("%.5g" % mu(1,2,0.5,11))
+		assert '30.32' == ("%.5g" % v_H(1,1,11,0.5))
+		assert "-6.3647"  == ("%.5g" %  Fz(1,1,11,0.5,1,2))
+		assert "-5.7423" == ("%.5g" % Fr(1,1,11,0.5,1,2))
+		assert a(2,100) == -30000
+		assert b(22,200,2,100) == 10484
+		assert c(22) == 484
+		assert h(22,200,2,100) == sqrt(167994256)
+		assert gamma(2) == sqrt(complex(-3)) / 2
+		assert "-0.625103455642j" == ("%s" % nu(22.,200.,2.,100.)),nu(22.,200.,2.,100.)
+		assert '0.20319' == ("%.5f" % mu(22.,200.,2.,100.)),  ("%.5f" % mu(22.,200.,2.,100.))
+
+		return Fz(G, density, r0, q, z, r), Fr(G, density, r0, q, z, r)
 
 	def get_Fz(R, height, rho0, scalelength, q):
 		"""Get the vertical force"""
