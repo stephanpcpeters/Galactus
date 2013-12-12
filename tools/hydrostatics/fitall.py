@@ -14,6 +14,7 @@ from support.parameters import Galaxy
 from support import costfunctions, boundaries
 from support.objects import Stellar, HI, Halo, HaloGrid, SMBH
 from support.transforms import parameter_transformation
+from scipy.integrate import quad
 from support import iniparse
 from os.path import exists
 
@@ -367,6 +368,17 @@ def plot_models(models):
 	pylab.savefig("tools/hydrostatics/output/%s-histogram_z0.pdf" % models["name"])
 	pylab.savefig("tools/hydrostatics/output/%s-histogram_z0.png" % models["name"])
 
+
+	pylab.figure(6)
+	pylab.xlabel("$M$ [M$\_\\odot$ / pc$^3$]")
+	pylab.ylabel("$N$")
+	pylab.title("Mass")
+	pylab.hist(models["M_halo"], bins=10)
+	pylab.tight_layout()
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_mass.pdf" % models["name"])
+	pylab.savefig("tools/hydrostatics/output/%s-histogram_mass.png" % models["name"])
+
+
 	pylab.show()
 	return
 
@@ -399,7 +411,7 @@ def fit_halo(models, i, halomodels, height=100):
 
 	# ======== FIT ROTATION CURVE ==========
 
-	def v(rho0, Rc, q):
+	def v(rho0, Rc, q, r):
 
 		if q == 1.0:
 			q = 0.999
@@ -416,13 +428,13 @@ def fit_halo(models, i, halomodels, height=100):
 		alpha = (1-q**2) * r0**2
 		vh2 = vh2inf * (1 - (gamma / arctan(gamma)) \
 			    * (q**2 * r0**2 / (x**2 + alpha))**0.5 \
-				* arctan((r0**2 + alpha) / (q**2 * r0**2)))
+				* arctan((x**2 + alpha) / (q**2 * r0**2))**0.5)
 
 		return abs(sqrt(vh2)/1000)
 
 	def F(R, z, rho0, scalelength, q):
 	
-		def getFz(R, height, rho0, scalelength, q):
+		def getFz(R, height, rho0, scalelength, q, r):
 			"""Calculate the vertical force Fz"""
 
 			# Do the calculations
@@ -452,7 +464,7 @@ def fit_halo(models, i, halomodels, height=100):
 			return Fz
 	    
 		# Take the derivative of Fz
-		dKdz = (getFz(R, z+1, rho0, scalelength, q) - getFz(R, z-1, rho0, scalelength, q)) / (2*meter_per_parsec)
+		dKdz = (getFz(R, z+1, rho0, scalelength, q, r) - getFz(R, z-1, rho0, scalelength, q, r)) / (2*meter_per_parsec)
 
 		# Convert from N kg / m^2 to N kg / pc^2
 		dKdz *= meter_per_parsec**2 / 1000**2
@@ -463,13 +475,13 @@ def fit_halo(models, i, halomodels, height=100):
 
 		return (x - reference.min()) / (reference.max() - reference.min())
 
-	def f(params):
+	def f(params, r):
 		"""Fit the rotation assuming a spherical halo"""
 
 		[rho0, Rc, q ] = params
 
-		v0 = v_fit
-		v1 = v(rho0, Rc, q)**2
+		v0 = array(list(v_fit))
+		v1 = v(rho0, Rc, q, array(list(r)))**2
 		F0 = F_fit
 		F1 = F(models["r"].copy(), 100, rho0, Rc, q)
 
@@ -486,18 +498,47 @@ def fit_halo(models, i, halomodels, height=100):
 		return forces + vrot
 
 
-	[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9], disp=False, maxiter=1000, maxfun=4000)
 
-	error = f([rho0, Rc, q ] )
+	[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9], disp=False, maxiter=1000, maxfun=4000, args=(models["r"].copy(),))
 
-	v = v(rho0, Rc, q)
+	#bounds = ((0.0, 10.0), (100.0, 10000), (0.5, 1.5))
+	#[rho0, Rc, q ] = minimize(f, [0.8, 800, 0.9], bounds=bounds, method='SLSQP')["x"]
+
+
+
+	error = f([rho0, Rc, q ], models["r"].copy())
+	ve = v(rho0, Rc, q, models["r"].copy())
 	F = F(models["r"].copy(), 100, rho0, Rc, q)
 
+
+	print rho0, Rc, q, error
+
+	# Check if the values are at least physical
+	if q < 0 or Rc < 0 or rho0 < 0:
+		error = 1e9
+
+	if error < 2:
+
+		x = linspace(0,models["r"].max(), 100)
+		y = v(rho0, Rc, q, x)
+		pylab.plot(x,y)
+		pylab.show()
+
+
+
+	# Calculate the halo mass out to 50 kpc
+	#f = lambda r, z, rho, r0, q: 2*pi*r*(rho * r0**2) / (r0**2 + r**2 + z**2 / q**2)
+	#g = lambda z, rho, r0, q, d: quad(f, 0, d, args=(z, rho, r0, q))[0]
+	#h = lambda rho, r0, q, d: 2*quad(g, 0, d, args=(rho, r0, q, d))[0] / solarmass_in_kg
+	#d = 50000*meter_per_parsec
+	#mass = h(rho0/ meter_per_parsec**3 * solarmass_in_kg, Rc*meter_per_parsec, q, d)
+	mass = 1
+	
  
 	if False:# q > 1.8:
 		pylab.figure(1)
 		pylab.plot(models['r'], v_total, label="observed")
-		pylab.plot(models['r'], sqrt(v**2 + v_stellar**2 + v_SMBH**2 + v_HI**2), "--", label="combined")
+		pylab.plot(models['r'], sqrt(ve**2 + v_stellar**2 + v_SMBH**2 + v_HI**2), "--", label="combined")
 		pylab.legend()
 
 		pylab.figure(2)
@@ -507,7 +548,7 @@ def fit_halo(models, i, halomodels, height=100):
 
 		pylab.show()
 
-	return -abs(F), abs(v), q, Rc, rho0, error, 1
+	return -abs(F), abs(ve), q, Rc, rho0, error, mass
 
 
 
@@ -546,7 +587,9 @@ def fit_halos(models):
 
 	m = funs <= 2
 
+
 	print "Valid models:", sum(1*m)
+	assert sum(1*m) > 0, "No valid models left"
 
 	# Set the results
 	models["Q"] = Qs[m]
@@ -626,7 +669,7 @@ def parse(filename):
  	models = various_models(galaxy, stellar, sampler, x1=settings["r1"], x2=settings["r2"], N_samples=settings["N"])
 
  	# Set the model name
- 	models['name'] = galaxy.name
+ 	models['name'] = settings['name']
 
  	# Fit all the models
 	models = fit_halos(models)
