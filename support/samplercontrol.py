@@ -3,13 +3,16 @@
 import gzip
 import cPickle
 import shutil
-from numpy import array, arange
+from numpy import array, arange, inf
 import numpy.random
 import emcee
 from os import rename
 from support.transforms import parameter_transformation
 from support.checks import fix_parameterset
 from support.io import say
+from support import mainmodel
+from support.fitting import plot_error_PV
+from support.output import plot_interpolated
 from support.costfunctions import lnprob2
 from support import boundaries
 
@@ -33,7 +36,7 @@ def save_results(galaxy, sampler):
     save_sampler(galaxy, sampler)
 
     # save the chain
-    save_chain_and_results(galaxy, sampler)
+    #save_chain_and_results(galaxy, sampler)
 
     # create and save the PV diagram of the best case
     make_best_PV(galaxy, sampler)
@@ -62,7 +65,7 @@ def make_best_PV(galaxy, sampler):
     plot_error_PV(galaxy.referenceimage[0].copy(), temperature, galaxy)
 
     # Bonus: plot the interpolated data
-    plot_interpolated(galaxy) 
+    #plot_interpolated(galaxy) 
 
     # save the ini file
     galaxy.set_free_params(best_chain)
@@ -152,7 +155,7 @@ def save_sampler(galaxy, sampler):
     # Save the pickle
     print "> Saving sampler"
     output = gzip.open('results/%s-sampler2.pkl.gz' % galaxy.name, 'wb')
-    cPickle.dump(sampler, output)
+    cPickle.dump(sampler, output, -1)
     output.close()
         
     # Check the pickle
