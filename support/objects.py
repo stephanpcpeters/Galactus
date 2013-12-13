@@ -357,8 +357,7 @@ class HI:
         if isinstance(galaxyname, Galaxy):
             galaxy = galaxyname # We just got the galaxy
         else:
-            galaxy = Galaxy()
-            galaxy.parse_ini(galaxyname)
+            galaxy = Galaxy(galaxyname)
       
         # Parsec in meters
         pc    = galaxy.parsec_per_pixel

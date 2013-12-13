@@ -38,7 +38,7 @@ def check_physics(galaxy):
     hi = HI(galaxy)
 
     # Get the radius and value at each radius
-    r = hi.rotationcurve_x[1:]
+    r = array(hi.rotationcurve_x[1:])
     v_gas = hi.get_vgas(r)
     
     # Test for violations
