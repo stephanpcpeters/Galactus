@@ -62,8 +62,9 @@ def check_all(galaxy, bounds, upper_bound, lower_bound, PV_fit=False):
     """Check the number of boundary violations"""
     
     # Check the hard boundaries
-    #hard_test = check_hardboundaries(galaxy, upper_bound, lower_bound)
-    hard_test = True # Hacked because we are now running with internal and external parameters
+    hard_test = check_hardboundaries(galaxy, upper_bound, lower_bound)
+    #hard_test = True
+
 
     # Check for the rotation curve
     physics_test = check_physics(galaxy)
@@ -141,6 +142,7 @@ def fix_parameterset(galaxy, parameters, upper_bound, lower_bound):
         print "Test model, ignoring physics"
         return parameters
         
-    parameters = fix_physicalboundaries(parameters, galaxy)
+    #parameters = fix_physicalboundaries(parameters, galaxy)
+    parameters = fix_hardboundaries(parameters, lower_bound, upper_bound)
     
     return parameters

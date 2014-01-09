@@ -193,9 +193,8 @@ def get_sigma(galaxy, r, theta, i, verbose = True):
         print "> Combining velocity dispersions"
 
 
-    #sigma_instrument = galaxy.v_cube_delta / (2. * sqrt(2. * log(2.)))
-
-    sigma = sqrt(sigma_theta_obs**2 + sigma_z_obs**2 + sigma_r_obs**2)
+    sigma_instrument = galaxy.v_cube_delta / (2. * sqrt(2. * log(2.)))
+    sigma = sqrt(sigma_theta_obs**2 + sigma_z_obs**2 + sigma_r_obs**2 + sigma_instrument**2)
     return sigma
 
 def get_thickness(galaxy, r, verbose=True):

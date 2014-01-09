@@ -187,21 +187,13 @@ def get_bounds_rotationcurve(galaxy):
         data_temp[mask == False] = 0
 
         # Did we still have some data in here?
-        if sum2(data_temp) > 0:
+        if sum2(data_temp) != 0:
 
+            # Assume that v_sys occurs at-least at 5 K 
+            # above the background in the integrated PV diagram
             mask = mask * (data_temp > 0)
-
             v_interest = abs(plane_vv.copy()[mask])
-            """
-            import pylab
-            pylab.clf()
-            p = plane_vv.copy()
-            p[mask] = 0
-            pylab.imshow(p       )
-            pylab.colorbar()
-            pylab.show()
-            """
-#            print amax([amin(v_interest), 0]), amax(v_interest)
+
             bounds1.append(amax([amin(v_interest), 0]))
             bounds2.append(amax(v_interest))
 

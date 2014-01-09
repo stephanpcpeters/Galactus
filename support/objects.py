@@ -15,6 +15,7 @@ from numpy import arange, array, zeros, sqrt, linspace, pi, exp, inf, float128, 
 #import pylab
 import cPickle, gzip
 import pylab
+from scipy.special import jn
 from os.path import exists
 from support import iniparse
 
@@ -276,27 +277,37 @@ class Stellar:
         config.read(name)
 
         # Get the parameters
-        self.ML = config.getfloat("stellar","ML")
         self.scalelength = config.getfloat("stellar","scalelength")*meter_per_parsec
         self.scaleheight = config.getfloat("stellar","scaleheight")*meter_per_parsec
+        self.ML = config.getfloat("stellar","ML")
 
         self.ML_error = config.getfloat("stellar","ML_error")
         self.scalelength_error = config.getfloat("stellar","scalelength_error")*meter_per_parsec
         self.scaleheight_error = config.getfloat("stellar","scaleheight_error")*meter_per_parsec
 
         # Solar flux per m^-3
-        self.centralflux = config.getfloat("stellar","centralflux")/float128(meter_per_parsec)**3
-        self.centralflux_error = config.getfloat("stellar","centralflux_error")/float128(meter_per_parsec)**3
+        self.luminosity = config.getfloat("stellar","luminosity")
+        self.luminosity_error = config.getfloat("stellar","luminosity_error")
         
         # Solar mass per m^-3
-        self.centralmass = self.ML * self.centralflux
-        self.centralmass_error = sqrt((self.ML_error / self.ML)**2 + \
-                                      (self.centralflux_error / self.centralflux)**2) * self.centralmass
+        self.centralmass = (self.luminosity * self.ML) / (4*pi*self.scalelength**2*self.scaleheight)
+        self.centralmass_error = 0.1*self.centralmass#sqrt((self.ML_error / self.ML)**2 + \
+                                  #    (self.centralflux_error / self.centralflux)**2) * self.centralmass
 
         # Kilogram per m^-3
         self.centralmass *= solarmass_in_kg
-
         return
+
+    def potential(self,R,z):
+        """Potential based on Kuijken & Gilmore 1989"""
+
+        factor = -2 * pi * G * 2 * self.centralmass * self.scaleheight * self.scalelength**2
+
+        f = lambda k: jn(0,k*R) / (1 + (k*self.scalelength**2))**(1.5) * (exp(-k*abs(z)) - (k*self.scaleheight)*exp(-abs(z)/self.scaleheight)) / (1 - (k * self.scaleheight)**2)
+
+        b = integrate(f, 0, inf)[0]
+
+        return b*factor
 
 
     def get_dKdz(self, R,z):
@@ -311,9 +322,6 @@ class Stellar:
 
         # Convert from N kg / m^2 to N kg / pc^2
         part1 *= meter_per_parsec**2 / 1000**2
-
-
-
 
         # Correction term
         dr = 10                     # [parsec]

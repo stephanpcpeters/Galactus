@@ -33,7 +33,7 @@ def save_results(galaxy, sampler):
     """Save all results to disk"""
 
     # save the sampler
-    save_sampler(galaxy, sampler)
+    sampler, lnprob0, e0 = save_sampler(galaxy, sampler)
 
     # save the chain
     #save_chain_and_results(galaxy, sampler)
@@ -41,7 +41,7 @@ def save_results(galaxy, sampler):
     # create and save the PV diagram of the best case
     make_best_PV(galaxy, sampler)
 
-    return
+    return sampler, lnprob0, e0
 
 
 def make_best_PV(galaxy, sampler):
@@ -78,31 +78,20 @@ def initial_parameters(galaxy, upper_bound, lower_bound, nwalkers):
     """Generate a physicaly possible galaxy for the MCMC to begin with"""
 
     # Take the initial value from the .ini file and make sure it makes sense
-    p0 = [fix_parameterset(galaxy, galaxy.get_free_params(), upper_bound, lower_bound)]
+    p0 = [galaxy.get_free_params()]
        
-    # Add a small part plus to the parameters
-    delta = 0.0001
-    for i in range(len(p0[0])):
-        val = array(p0[0]).copy()
-        val[i] += delta
-        p0.append(val)
-
-        val = array(p0[0]).copy()
-        val[i] -= delta
-        p0.append(val)
-
-
-    # Now add a random component on top of that for the rest of the items
-    for i in arange(len(p0), nwalkers):
-        t = p0[0] + numpy.random.normal(scale=0.001, size=len(p0[0]))
-        p0 += [fix_parameterset(galaxy, t, upper_bound, lower_bound)] 
-
     # Transform the parameters to external parameters
     transformer = parameter_transformation(lower_bound, upper_bound)
     e0 = [transformer.internal_to_external(p) for p in p0]
 
 
-    assert len(e0) == nwalkers, "Did not initialize enough walkers!"
+    # Now add a random component on top of that for the rest of the items
+    for i in arange(len(e0), nwalkers):
+        t = e0[0] + numpy.random.normal(scale=0.01, size=len(e0[0]))
+        e0 += [t]
+    i0 = [transformer.external_to_internal(t) for t in e0]
+
+    assert len(i0) == nwalkers, "Did not initialize enough walkers!"
     return e0
 
 
@@ -112,8 +101,10 @@ def new_sampler(upper_bound, lower_bound, bounds, galaxy):
     upper_bound = array(upper_bound)
     lower_bound = array(lower_bound)
 
+
+
     # Set up all the walkers
-    nwalkers = len(upper_bound)*3
+    nwalkers = len(upper_bound)*2
     if (nwalkers % 2) == 1:
         nwalkers += 1
     say("Numbers of walkers: %s" % nwalkers, color="highlightedblue")
@@ -152,26 +143,31 @@ def save_sampler(galaxy, sampler):
     assert sampler.flatlnprobability.max() != -inf, "This sampler has no accepted values!" + \
                                                     " Check your ini file for a better starting position"
 
+    filename = 'results/%s-sampler2.pkl.gz' % galaxy.name
+
     # Save the pickle
     print "> Saving sampler"
-    output = gzip.open('results/%s-sampler2.pkl.gz' % galaxy.name, 'wb')
-    cPickle.dump(sampler, output, -1)
+    output = gzip.open(filename, 'wb')
+    cPickle.dump(sampler, output)
     output.close()
         
     # Check the pickle
     print "> Testing validity of saved sampler"
-    a = gzip.open('results/%s-sampler2.pkl.gz' % galaxy.name, 'rb').read()
-    tmp = cPickle.loads(a)
-    del tmp,a
+    sampler2, lnprob0, e0 = load_sampler(filename)
+    assert sampler.lnprobability.shape == sampler2.lnprobability.shape
+    assert (sampler.lnprobability == sampler2.lnprobability).all()
+    assert sampler.chain.shape == sampler2.chain.shape
+    assert (sampler.chain == sampler2.chain).all()
+    del sampler2
     
     print "> Sampler approved"
     try:
-        rename("results/%s-sampler2.pkl.gz" % galaxy.name, "results/%s-sampler.pkl.gz" % galaxy.name)
+        rename(filename, "results/%s-sampler.pkl.gz" % galaxy.name)
     except OSError:
-        shutil.copy("results/%s-sampler2.pkl.gz" % galaxy.name, "results/%s-sampler.pkl.gz" % galaxy.name)
+        shutil.copy(filename, "results/%s-sampler.pkl.gz" % galaxy.name)
         pass
 
-    return
+    return sampler, lnprob0, e0
 
 
 def save_chain_and_results(galaxy, sampler):

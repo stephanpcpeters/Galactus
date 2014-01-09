@@ -46,7 +46,7 @@ namespace beam2 {
     int xi, yi, ki, index1, index2, index3, a;
       
       // Iterate over the rows (y-axis)
-#pragma omg parallel for shared(temp,xmax,ymax,inptr,kernelptr,kmax) private(index1,ki,yi,a)
+    #pragma omg parallel for shared(temp,xmax,ymax,inptr,kernelptr,kmax) private(index1,ki,yi,a)  num_threads(4)
     for (xi = 0; xi < xmax; xi++){
       for (yi = 0; yi < ymax; yi++){
 	    
@@ -67,7 +67,7 @@ namespace beam2 {
 	  }
 	}
 
-#pragma omg parallel for shared(temp,xmax,ymax,inptr,kernelptr,kmax) private(index1,ki,yi,a)	   
+    #pragma omg parallel for shared(temp,xmax,ymax,inptr,kernelptr,kmax) private(index1,ki,yi,a)  num_threads(4)	   
 	     
        for (xi = 0; xi < xmax; xi++){
 	   for (yi = 0; yi < ymax; yi++){

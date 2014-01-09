@@ -38,7 +38,10 @@ class Galaxy:
 
         return self.parsec_per_pixel / 1000.0
 
-
+    @property
+    def N_free_parameters(self):
+        """Get the number of free parameters"""
+        return len(self.get_free_params())
 
 
     def extract_comparison_model(self):

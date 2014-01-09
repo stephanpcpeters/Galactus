@@ -40,8 +40,8 @@ else:
 
 
 # Initialize the galaxy parameters
-galaxy = Galaxy(parametersfile)
-galaxy.unsmeared_noise = galaxy.noise[0]
+galaxy = Galaxy(parametersfile, 2, 2)
+#galaxy.unsmeared_noise = galaxy.noise[0]
 
 galaxy.plotresults = False
 galaxy.dofit       = do_fit
@@ -54,16 +54,12 @@ name = galaxy.name
 system("rm -f results/%s-errors.txt" % galaxy.name)
 if galaxy.requires_fitting() and do_fit:  
 
-    # Set the masks
-    galaxy.accuracy = 1
-    galaxy.supersampling = 1
-
     galaxy.mask_fitting = masks.get_mask_from_maskedcube(galaxy)
     galaxy = masks.convert_fittingmask_to_VXYmask(galaxy)
     galaxy = masks.convert_VXYmask_to_ZYXmask(galaxy)
     galaxy.maxr = None
     print "Going to Bayesian MCMC"
-    while True:
-        support.bayesian2.perform_bayesian(galaxy, PV_fit = False)
+    #while True:
+    support.bayesian2.perform_bayesian(galaxy, PV_fit = False)
 
     

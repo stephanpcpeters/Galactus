@@ -6,16 +6,14 @@ from os.path import exists
 from scipy import optimize
 
 from support.transforms import parameter_transformation
-from numpy import  ones
-from support.output import plot_interpolated
+from numpy import  ones, array, sqrt
+from support.output import plot_interpolated, plot_errorprogression
 from support.io import say
 from support import boundaries
 from support.costfunctions import lnprob
-from support.samplercontrol import load_sampler,  new_sampler, print_autocor
+from support.samplercontrol import make_best_PV, load_sampler, save_results, new_sampler, print_autocor
 from support.checks import fix_parameterset
-
-
-
+from support.leastsqbounds import leastsqbound
 
 
 def initial_optimize(galaxy):
@@ -25,8 +23,7 @@ def initial_optimize(galaxy):
     open("results/%s-fittingerrors.txt" % galaxy.name, "w").write("")
 
     # Set the velocity dispersion high
-    galaxy.velocitydispersion_function = 3
-    galaxy.velocitydispersion_y = list(14.0 * ones(len(galaxy.velocitydispersion_y)))
+    galaxy.surfacedensity_function = 4
 
     # Get the boundaries
     upper_bound, lower_bound = boundaries.get_bounds(galaxy)[:2]
@@ -38,53 +35,38 @@ def initial_optimize(galaxy):
     plot_interpolated(galaxy)
 
     # First we fit assuming a fixed dispersion
-    galaxy = quick_burn(galaxy)
+    galaxy = quick_burn(galaxy, True)
 
     # Again some output
     plot_interpolated(galaxy)
 
-    # Then we let the dispersion run free
-    galaxy.velocitydispersion_function = 4
-    galaxy = quick_burn(galaxy)
-
-    # And some more plotting
-    plot_interpolated(galaxy)
-
+    galaxy.save_ini("results/%s.ini" % galaxy.name)
+    
     return galaxy
 
-def quick_burn(galaxy):
+def quick_burn(galaxy, nophysics=False):
     """I should be able to lower the damned results, right?"""
 
 
-    # Get the progress
-    try:
-        y = eval(open("results/%s-fittingerrors.txt" % galaxy.name, "r").read())
-    except IOError:
-        y = []
-        pass
-    except SyntaxError:
-        y = []
-        pass
-
-    def functie(external_params, galaxy, bounds, upper_bound, lower_bound, initial_optimum, transformer):
+    def functie(external_params, galaxy, bounds, upper_bound, lower_bound, initial_optimum, transformer, nophysics):
         """Private cost function to work with external parameters"""
 
         print "Initial burn-in optimization"
+        print "Physics:", nophysics==False
 
         # Transform the parameters to internal parameters"""
         params = transformer.external_to_internal(external_params)
 
         # Calculate the error
-        error = lnprob(params, galaxy, None, bounds, upper_bound, lower_bound, False)[1]
-
-        # Check if the result was interesting enought
-        if error.sum() < 1e18:
-            y.append(error.sum())
+        error = lnprob(params, galaxy, None, bounds, upper_bound, lower_bound, transformer, nophysics)[1]
 
         # Some user output
-        say( "\n\nRelative error %.4f" % (error.sum() - initial_optimum), "red")
+        esum = error.sum()
+        say( "\n\nRelative error %.4f" % (esum - initial_optimum), "red")
 
-        return error.sum()
+        plot_errorprogression(esum, galaxy, len(galaxy.get_free_params())+1)
+
+        return esum
 
 
     # Transform the initial internal parameters to external parameters
@@ -93,28 +75,13 @@ def quick_burn(galaxy):
     galaxy.set_free_params(transformer.internal_to_external(galaxy.get_free_params()))
 
     # Run the optimization
-    result = optimize.fmin(functie, galaxy.get_free_params(), maxfun=(100*len(galaxy.get_free_params())), full_output=1, \
-                                      args=(galaxy, bounds, upper_bound, lower_bound, 0, transformer))[0]
+    result = optimize.fmin_slsqp(functie, galaxy.get_free_params(), full_output=1, iter=500,\
+                                 args=(galaxy, bounds, upper_bound, lower_bound, 0, transformer, nophysics))[0]
 
-    print "result", result
-
-
-    # Save the progress
-    f = open("results/%s-fittingerrors.txt" % galaxy.name, "w")
-    f.write(repr(y))
-    f.close()
 
     # Get the internal results back
     galaxy.set_free_params(transformer.external_to_internal(result))
 
-    # Try to plot the progress
-    try:
-        pylab.plot(y)
-        pylab.savefig("results/%s-errors.png" % galaxy.name)
-        pylab.close()
-        galaxy.save_ini("results/%s.ini" % galaxy.name)
-    except IOError:
-        pass
 
     return galaxy
 
@@ -131,27 +98,34 @@ def perform_bayesian(galaxy, PV_fit = False):
     galaxy.phase = "MCMC"
     galaxy.best_error = 1e99
 
+
+    #raise SystemExit
     # Initial burnin phase    
-    initial_optimize(galaxy)
-    raise SystemExit
+    #galaxy = initial_optimize(galaxy)
+    #raise SystemExit
+
 
     # See if we can resume an operation 
     if not exists('results/%s-sampler.pkl.gz' % galaxy.name):
+
         upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
+
+        # And only then create the new sampler
         sampler, lnprob0, e0 = new_sampler(upper_bound, lower_bound, bounds, galaxy)
     else:
         sampler, lnprob0, e0 = load_sampler('results/%s-sampler.pkl.gz' % galaxy.name)
         make_best_PV(galaxy, sampler)
 
-
     # Run MCMC
-    size  = 20
+
+    size = 10
     while True:
+
         # Run the sampler
-        sampler.run_mcmc(e0, size, lnprob0=lnprob0)
+        sampler.run_mcmc(e0, size, lnprob0=lnprob0, thin=5)
 
         # Save results
-        save_results(galaxy, sampler)
+        sampler, lnprob0, e0 = save_results(galaxy, sampler)
 
         # Print the results
         print_autocor(sampler)

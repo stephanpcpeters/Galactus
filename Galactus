@@ -12,7 +12,7 @@ from support.output import save_opacity, save_intensities, save_atoms, \
     plot_interpolated
 from os import system
 from support.fitting import perform_fitting, plot_error
-import support.bayesian
+#import support.bayesian
 from numpy import float64, isnan, arange, array
 
 do_fit = True
@@ -34,9 +34,10 @@ else:
 
 
 # Initialize the galaxy parameters
-galaxy = Galaxy(parametersfile)
+galaxy = Galaxy(parametersfile, 8, 2)
 galaxy.plotresults = False
 galaxy.dofit       = do_fit
+#galaxy.padding = galaxy.beam[0] / galaxy.cell * galaxy.supersampling * 1.5
 del parametersfile
 
 # Remove all previous dataproducts
@@ -47,7 +48,7 @@ if galaxy.requires_fitting() and do_fit:
     #print "Going to Bayesian MCMC"
     #support.bayesian.perform_bayesian(galaxy)
     print "Regular fit"
-    perform_fitting(galaxy)
+    #perform_fitting(galaxy)
 
 
 # Plot the interpolated stuff if desired
@@ -58,7 +59,13 @@ galaxy.print_parameters()
 
 # Run the model
 visible, Temperatures = model(galaxy)
- 
+
+
+save_intensities(Temperatures[0], galaxy)
+"""
+
+
+
 # Final diagnostic plot, for the fun of it
 if galaxy.requires_fitting() and do_fit:
     galaxy.phase = "final"
@@ -94,5 +101,5 @@ if galaxy.output_moment1:
     plot_moment1(Temperatures[0], galaxy)
 if galaxy.output_moment2:
     plot_moment2(Temperatures[0], galaxy)
-
+"""
 

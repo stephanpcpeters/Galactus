@@ -49,8 +49,8 @@ def convert_fittingmask_to_VXYmask(galaxy):
 
 
     # Smooth this with the beam
-    if not galaxy.beam == False:
-	VXY = 1.0*( beam.smooth_cube(VXY.astype(float128), galaxy, galaxy.beam[0]) != 0.0)
+    if not (galaxy.beam == False):
+	   VXY = 1.0*( beam.smooth_cube(VXY.astype(float128), galaxy, galaxy.beam[0]) > 0.0)
 
     # Store
     galaxy.mask_VYX = VXY
