@@ -65,33 +65,22 @@ namespace integrator2 {
     dvi_delta       = v_delta / dvimax;
     int index;
 
-    // Precalcs
-    // sigma -> 2*sigma**2
-    double* sigmatwo = new double[xmax*ymax*zmax];
-    #pragma omp parallel for shared(xmax,ymax,zmax,sigmaptr, sigmatwo) private(index) num_threads(4)
-    for (index = 0; index < (xmax * ymax * zmax); index++){
-      if (sigmaptr[index] > 0) {
-	  sigmatwo[index] = 2 * sigmaptr[index] * sigmaptr[index];
-	}
-      else
-	{
-	  sigmatwo[index] = 0;
-	}
-    }
-
 
     // Precalcs
     // sigma -> 2*sigma**2
     double* precalc = new double[xmax*ymax*zmax];
+    double* sigmatwo = new double[xmax*ymax*zmax];
     #pragma omp parallel for shared(xmax,ymax,zmax,densityptr,precalc, Tspinptr, sigmaptr) private(index) num_threads(4)
     for (index = 0; index < (xmax * ymax * zmax); index++){
       if ((densityptr[index]) > 0 && (sigmaptr[index] > 0)){
-	precalc[index] = -2.190e-19 * densityptr[index] / Tspinptr[index] / (sigmaptr[index]);
+	       precalc[index] = -2.190e-19 * densityptr[index] / Tspinptr[index] / (sigmaptr[index]);
+         sigmatwo[index] = 2 * sigmaptr[index] * sigmaptr[index];
       }
       else
-	{
-	  precalc[index] = 0;
-	}
+	     {
+         sigmatwo[index] = 0;
+	       precalc[index] = 0;
+	     }
     }
 
 
@@ -103,7 +92,8 @@ namespace integrator2 {
     double tau1;
     double tau2;
     int pos;
-    int xi, yi,vi,dvi,zi;
+    int xi,yi,vi,dvi,zi,ci;
+    int subsamples = 5;
 
     // Maxiloop, engage!
     #pragma omp parallel for shared(xmax,ymax,zmax,v_delta,v_min,dvi_delta,sigmaptr,vobsptr,sigmatwo,Tspinptr,densityptr,v_n, dvimax,temperaturesptr,maskptr) private(pos,index,tau1,tau2,xi,yi,vi,dvi,v,T,zi)  num_threads(4)
@@ -120,10 +110,7 @@ namespace integrator2 {
 	  // Check if we need this position
 	  if (maskptr[pos] == 1){
 
-	    for (dvi = 0; dvi < dvimax; dvi++){
-
-	      // The current velocity we are calculating for
-	      v = v_min + vi * v_delta + dvi * dvi_delta + dvi_delta / 2;
+	    
 
 	      for (zi = 0; zi < zmax; zi++){
 
@@ -133,19 +120,22 @@ namespace integrator2 {
 		// If this would actually matter (so skip zeros)
 		if (precalc[index] != 0.0){
 		
+    
+		  v = v_min + vi * v_delta + v_delta / 2;
+		  
 		  // Calculate the absorption
-		  tau2 = exp(precalc[index] * exp(-1 * pow(v-vobsptr[index],2) / sigmatwo[index]));
+		  tau2 = exp(precalc[index] * exp(-pow(v-vobsptr[index],2) / sigmatwo[index]));
 		
 
 		  // Radiative transfer (no sub pixel thing here)
 		  T = tau2 * T + Tspinptr[index] * (1 - tau2);
 		}
 		
-	      }
+	      
 	    }
 
 	    // Add this step to the total
-	    temperaturesptr[pos] += T * dvi_delta;
+	    temperaturesptr[pos] += T;
 	    
 	  }
 	}
