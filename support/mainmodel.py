@@ -11,8 +11,8 @@ from noise import add_noise
 # General imports
 import time
 from scipy.interpolate import interp1d
-from numpy import float128, float64, array, mgrid, pi, sin, cos, sqrt, \
-                  arctan2, nan, isnan, ones, amax, exp,  zeros, log, ceil, empty
+from numpy import float128, float64, array, mgrid, pi, sin, cos, sqrt, meshgrid, \
+                  arctan2, nan, isnan, ones, amax, exp,  zeros, log, ceil, empty, arange, linspace
 from numpy.random import normal
 from numpy import sum as sum2
 from numpy import abs as abs2
@@ -52,23 +52,49 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
         print ""
         say("Establishing initial coordinate system",color="cyan")
         print "> Creating grid (accuracy of %.0f, supersampling of %.0f)" % (galaxy.accuracy, galaxy.supersampling)
-
+    
     # Generate the initial coordinate system
-    if galaxy.halforwhole == "half":
+    """if galaxy.halforwhole == "half":
         x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding: \
                              1j*(galaxy.height + 2*padding)*galaxy.supersampling, \
-                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding: \
+                        -padding - galaxy.width/2. : galaxy.width/2.+padding: \
                              1j*(galaxy.width + 2*padding)*galaxy.supersampling, \
                         -padding - galaxy.width + 0.5 : galaxy.width + padding : \
                              1j*(2*galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
     else:
-        x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding:
+        x, y, z = mgrid[-padding - galaxy.height/2. : galaxy.height/2.+padding-1:
                              1j*(galaxy.height + 2*padding)*galaxy.supersampling, \
-                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding:
+                        -padding - galaxy.width/2.  : galaxy.width/2.+padding-1:
                              1j*(galaxy.width + 2*padding)*galaxy.supersampling, \
-                        -padding - galaxy.width/2. + 0.5 : galaxy.width/2.+padding : \
-                             1j*(galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
+                        -padding - galaxy.width/2.  : galaxy.width/2.+padding-1 : \
+                             1j*(galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)"""
+                            
+
                              
+    # Very confusing new scheme to generate coordinates. This makes sure that regardless of the supersampling / accuracy, the data
+    #  remains centered on the same pixels. This is important when switching between accuracies.
+    N = galaxy.height + 2*padding
+    A = arange(N*galaxy.supersampling, dtype=float) / galaxy.supersampling
+    A -= A.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.height/2.) - 0.5
+   
+    N = galaxy.width + 2*padding
+    B = arange(N*galaxy.supersampling, dtype=float) / galaxy.supersampling
+    B -= B.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.width/2.) - 0.5 
+    
+    
+    if galaxy.halforwhole == "half":
+        print 'half'
+        N = galaxy.width*2 + 2*padding
+        C = arange(N*galaxy.accuracy, dtype=float) / galaxy.accuracy
+        C -= C.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.width) - 0.5
+    else:
+        print 'whole'
+        N = galaxy.width + 2*padding
+        C = arange(N*galaxy.accuracy, dtype=float) / galaxy.accuracy
+        C -= C.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.width/2.) - 0.5
+
+    # Fuse together into a 3D grid
+    y,x,z = meshgrid(B,A,C)
 
     # Remember the current shape, required to restore the original data after the masking
     shape = x.shape
