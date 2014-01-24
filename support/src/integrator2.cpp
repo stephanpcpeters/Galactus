@@ -34,7 +34,6 @@ namespace integrator2 {
 			      double v_delta,
 			      double cm_per_pixel,
 			      double_vector T_spin,
-			      longdouble_vector tau,
 			      longdouble_vector temperatures, 
 			      double_vector mask)
   {
@@ -52,7 +51,7 @@ namespace integrator2 {
 
     // Pointers
     double* vobsptr              = v_obs.data().begin();
-    long double* tauptr          = tau.data().begin();
+    //long double* tauptr          = tau.data().begin();
     double* sigmaptr             = sigma.data().begin();
     double* densityptr           = density.data().begin();
     double* Tspinptr             = T_spin.data().begin();
@@ -93,14 +92,15 @@ namespace integrator2 {
     double tau2;
     int pos;
     int xi,yi,vi,dvi,zi,ci;
-    int subsamples = 5;
+    int cmax = 5;
 
     // Maxiloop, engage!
-    #pragma omp parallel for shared(xmax,ymax,zmax,v_delta,v_min,dvi_delta,sigmaptr,vobsptr,sigmatwo,Tspinptr,densityptr,v_n, dvimax,temperaturesptr,maskptr) private(pos,index,tau1,tau2,xi,yi,vi,dvi,v,T,zi)  num_threads(4)
+#pragma omp parallel for shared(xmax,ymax,zmax,cmax,v_delta,v_min,dvi_delta,sigmaptr,vobsptr,sigmatwo,Tspinptr,densityptr,v_n, dvimax,temperaturesptr,maskptr) private(pos,index,tau1,ci,tau2,xi,yi,vi,dvi,v,T,zi)  num_threads(4)
     for (xi = 0; xi < xmax; xi++){
       for (yi = 0; yi < ymax; yi++){
 	for (vi = 0; vi < v_n; vi++){
-
+	  for (ci = 0; ci<cmax; ci++){
+	  
 	  // Buffer
 	  T = 0;
 
@@ -135,8 +135,8 @@ namespace integrator2 {
 	    }
 
 	    // Add this step to the total
-	    temperaturesptr[pos] += T;
-	    
+	    temperaturesptr[pos] += T/cmax;
+	  } 
 	  }
 	}
       }
