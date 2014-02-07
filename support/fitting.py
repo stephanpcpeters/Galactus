@@ -83,8 +83,13 @@ def plot_error_PV(data, temperature, galaxy):
     pv_model = sum2(temperature, axis=1)
 
     # Create the axis
-    axis_x = arange(data.shape[2]) - data.shape[2] / 2. \
-        - galaxy.shift_y
+    #axis_x = arange(data.shape[2]) - data.shape[2] / 2. \
+    #    - galaxy.shift_y
+    N = galaxy.width
+    axis_x = arange(N, dtype=float)
+    axis_x -= axis_x.reshape((N,-1)).mean(axis=1)[0] + ( galaxy.width/2.) - 0.5 + galaxy.shift_y
+
+
     axis_v = arange(galaxy.v_cube_N) * galaxy.v_cube_delta \
         + galaxy.v_cube_min + galaxy.v_cube_delta / 2. - galaxy.v_sys
     
@@ -204,25 +209,35 @@ def determine_error(temperature, galaxy, PV_fit = False):
     for i in arange(len(temperature)):
     
         # Get the reference image from memory
-        assert galaxy.mask_fitting.shape == galaxy.referenceimage[i].shape, "Fitting mask and input radio cube do not have the same shape!"
-        assert galaxy.mask_fitting.shape == temperature[i].shape, "Fitting mask and model do not have the same shape!"
+        assert galaxy.mask_fitting is None or galaxy.mask_fitting.shape == galaxy.referenceimage[i].shape, "Fitting mask and input radio cube do not have the same shape!"
+        assert galaxy.mask_fitting is None or galaxy.mask_fitting.shape == temperature[i].shape, "Fitting mask and model do not have the same shape!"
 
-        a = galaxy.referenceimage[i].copy() 
-        b = temperature[i].copy()       
-        if not (galaxy.mask_fitting == None):
+        if galaxy.mask_fitting is None:
             print "> Error based on entire cube"
-        else:
-            print "> Error based on fitting mask, full cube"
-            a[galaxy.mask_fitting == 0.0] = 0
-            b[galaxy.mask_fitting == 0.0] = 0
-        #error = sqrt(abs((a-b).flatten()) / (sqt(2)*galaxy.noise[i])) / sqrt(len(galaxy.get_free_params()))
+            error = galaxy.referenceimage[i] - temperature[i]
+            error = error.flatten()
 
-        error = sqrt((a-b)**2 / (2*galaxy.noise[i]**2) / len(galaxy.get_free_params()))
+            # Number of pixels with value larger than 3*sigma
+            N = (galaxy.referenceimage[i] > (3*galaxy.noise[0])).sum()
+
+        else:
+            print "> Error based on fitting mask"
+            m = [galaxy.mask_fitting != 0.0]
+            error = galaxy.referenceimage[i][m] - temperature[i][m]
+
+
+
+            # Number of pixels with value larger than 3*sigma
+            N = (galaxy.referenceimage[i][m] > (3*galaxy.noise[0])).sum()
+
+        # Calculate the error
+        error = 0.5 * (error / galaxy.noise[0])**2 / N
         
-        error[isnan(error)] = 0
+        #error[isnan(error)] = 0
     
         # Check if the error improved. If so, you will want to plot
-        errorsum += list(abs(error.flatten())) # was **2
+        #errorsum += list(abs(error.flatten())) # was **2
+        errorsum += list(sqrt(error)) # was **2
 
     if sum2(array(errorsum)) < galaxy.best_error:
         print "IMPROVED!"
@@ -253,7 +268,7 @@ def determine_error(temperature, galaxy, PV_fit = False):
 
 
 
-    return array(errorsum)
+    return array(errorsum).astype(float64)
     
 
 
@@ -289,21 +304,15 @@ def error_array(free_params, *args):
     temperature = mainmodel.model(galaxy)[1]    
 
     # Get the regularization
-    norm = transformer.normalizedcost(galaxy.get_free_params(), Lambda)
+    #norm = transformer.normalizedcost(galaxy.get_free_params(), Lambda)
     
     # Calculate the error    
     error = determine_error(temperature, galaxy, PV_fit)
     print "> Error:         %s" % sum2(error**2)
-    print "> Regularization %s" % norm # start op 
-
-    # Add the norm to the error term
-    error = sqrt(error**2 + norm / len(error.flatten()))
-
-    print "> Total Error:   %s\n" % sum2(error**2)
 
     # Plot the error progression
     galaxy = plot_errorprogression(sum2(error**2), galaxy, \
-                               10*len(galaxy.get_free_params()))
+                               len(galaxy.get_free_params()))
 
     # Catch NaN
     temperature[0][isnan(temperature[0])] = 100
@@ -315,8 +324,8 @@ def error_array(free_params, *args):
 
         galaxy.save_ini("results/%s.ini" % galaxy.name)
 
-        if galaxy.requires_interpolated_plots():
-            plot_interpolated(galaxy) 
+        #if galaxy.requires_interpolated_plots():
+        #    plot_interpolated(galaxy) 
     galaxy.plotresults = False
 
 
@@ -329,7 +338,7 @@ def error_array(free_params, *args):
 def error_sum(free_params, *args):
     """Returns a single value: sum( error_array())"""
 
-    return sum2(error_array(free_params, *args)**2)
+    return (error_array(free_params, *args)**2).sum()
 
 
 def fit_phase_unconstrained(galaxy, PV_fit = False):
@@ -351,52 +360,33 @@ def fit_phase_unconstrained(galaxy, PV_fit = False):
     u = array(upper_bound)
     l = array(lower_bound)
     for i, value in enumerate(a):
-        if value > u[i]:
+        if value > (u[i]):#  - 0.05 * (u[i] - l[i])):
             print "Bad upper bound"
-            a[i] = (u[i] - l[i]) / 2. + l[i]
-        if value < l[i]:
+            a[i] = (u[i]  - 0.10 * (u[i] - l[i]))
+        if value < (l[i]):# + 0.05 * (u[i] - l[i])):
             print "Bad under bound"
-            a[i] = (u[i] - l[i]) / 2. + l[i]
+            a[i] = (l[i] + 0.10 * (u[i] - l[i]))
 
+    galaxy.set_free_params(a)
+    #plot_interpolated(galaxy)
 
     transformer = parameter_transformation(lower_bound, upper_bound)
           
-    result = leastsqbound(error_array, a, bounds=bounds, \
-                            args=(galaxy, "LEASTSQ_BOUNDS", PV_fit, transformer), \
-                            full_output=1, \
-                            diag=scales,\
-                            factor=0.1,
-                            maxfev=(len(galaxy.get_free_params())*100))
-    error = result[1]
+    #result = fmin_tnc(error_sum, a, approx_grad=True, bounds=bounds, \
+                            #args=(galaxy, "Fmin TNC", PV_fit, transformer))
+    #error = None#result[1]
+    result = leastsqbound(error_array, a, bounds=bounds, args=(galaxy, "leastsqbounds", PV_fit, transformer))
+    
+    #result = leastsqbound(error_array, a, factor=0.1, epsfcn=0.0000001, bounds=bounds, args=(galaxy, "leastsqbounds", PV_fit, transformer))
+    #error = None#result[1]
 
     # Set that result
     galaxy.set_free_params(result[0])
 
-    return galaxy, error
+    return galaxy, None
 
 
 
-def fit_phase_unconstrained_old(galaxy, PV_fit = False):
-    """ First interpolated parameters fit. 
-
-    We fit the rotationcurve and the surface density here"""
-
-    
-    # Fit the data
-    galaxy.fitting_counter = 0
-    
-          
-    result = leastsq(error_array, galaxy.get_free_params(), \
-                            args=(galaxy, "LEASTSQ_BOUNDS", PV_fit), \
-                            full_output=1, \
-                            diag=scales,\
-                            maxfev=(len(galaxy.get_free_params())*100))
-    error = result[1]
-
-    # Set that result
-    galaxy.set_free_params(result[0])
-
-    return galaxy, error
 
 
 

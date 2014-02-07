@@ -15,7 +15,7 @@ class parameter_transformation:
         self.lower = array(lower)
         return
 
-    def external_to_internal(self, x):
+    def external_to_internal2(self, x):
         """Convert external parameters to internal ones"""
         assert len(x) == len(self.lower), "Length of vector x does not match the boundaries.  %s %s" % (len(x), len(self.lower))
 
@@ -25,12 +25,12 @@ class parameter_transformation:
         return result
 
 
-    def external_to_internal2(self, x):
+    def external_to_internal(self, x):
         return x
-    def internal_to_external2(self, x):
+    def internal_to_external(self, x):
         return x
 
-    def internal_to_external(self, x):
+    def internal_to_external2(self, x):
         """Convert internal parameters to external ones"""
         assert len(x) == len(self.lower), "Length of vector x does not match the boundaries. %s %s" % (len(x), len(self.lower))
  

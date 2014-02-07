@@ -66,10 +66,10 @@ def convert_VXYmask_to_ZYXmask(galaxy):
         return galaxy
 
     x,y,z,i,shape = carthesian_coordinates(galaxy, verbose=False, padding=galaxy.padding, applymask=False)
+    del x,y,i,z
 
     # Create the template for the new mask
     mask = zeros(shape)
-    del x,y,i,z
 
     # Get the old mask
     VYX = galaxy.mask_VYX

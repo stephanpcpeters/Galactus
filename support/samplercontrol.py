@@ -8,7 +8,7 @@ import numpy.random
 import emcee
 from os import rename
 from support.transforms import parameter_transformation
-from support.checks import fix_parameterset
+from support.checks import fix_parameterset, fix_hardboundaries
 from support.io import say
 from support import mainmodel
 from support.fitting import plot_error_PV
@@ -78,7 +78,8 @@ def initial_parameters(galaxy, upper_bound, lower_bound, nwalkers):
     """Generate a physicaly possible galaxy for the MCMC to begin with"""
 
     # Take the initial value from the .ini file and make sure it makes sense
-    p0 = [galaxy.get_free_params()]
+    p0 = [fix_hardboundaries(galaxy.get_free_params(), lower_bound, upper_bound)]
+    
        
     # Transform the parameters to external parameters
     transformer = parameter_transformation(lower_bound, upper_bound)
@@ -87,11 +88,11 @@ def initial_parameters(galaxy, upper_bound, lower_bound, nwalkers):
 
     # Now add a random component on top of that for the rest of the items
     for i in arange(len(e0), nwalkers):
-        t = e0[0] + numpy.random.normal(scale=0.01, size=len(e0[0]))
+        t = e0[0] + numpy.random.normal(scale=0.001, size=len(e0[0]))
         e0 += [t]
-    i0 = [transformer.external_to_internal(t) for t in e0]
+    #i0 = [transformer.external_to_internal(t) for t in e0]
 
-    assert len(i0) == nwalkers, "Did not initialize enough walkers!"
+    assert len(e0) == nwalkers, "Did not initialize enough walkers!"
     return e0
 
 

@@ -15,7 +15,7 @@ def plot_moment0(intensities, galaxy):
     pylab.clf()
 
     data = sum(intensities, axis=0)
-    #data[data < 0.01] = nan
+    data[data < 0.01] = nan
     pylab.title("Moment 0")
     pylab.imshow(data, origin="lower")
     pylab.colorbar()
@@ -44,6 +44,11 @@ def plot_moment1(T, galaxy):
     T[m] = 1
     img = Tv / T
     img[m] = nan
+
+
+
+    img[img < vaxis.min()] = nan
+    img[img > vaxis.max()] = nan
 
     pylab.title("Moment 1")
     pylab.imshow(img, origin="lower")

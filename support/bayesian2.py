@@ -99,16 +99,11 @@ def perform_bayesian(galaxy, PV_fit = False):
     galaxy.best_error = 1e99
 
 
-    #raise SystemExit
-    # Initial burnin phase    
-    #galaxy = initial_optimize(galaxy)
-    #raise SystemExit
-
-
     # See if we can resume an operation 
     if not exists('results/%s-sampler.pkl.gz' % galaxy.name):
 
         upper_bound, lower_bound, bounds = boundaries.get_bounds(galaxy)
+        
 
         # And only then create the new sampler
         sampler, lnprob0, e0 = new_sampler(upper_bound, lower_bound, bounds, galaxy)
@@ -117,12 +112,11 @@ def perform_bayesian(galaxy, PV_fit = False):
         make_best_PV(galaxy, sampler)
 
     # Run MCMC
-
-    size = 10
+    size = 20
     while True:
 
         # Run the sampler
-        sampler.run_mcmc(e0, size, lnprob0=lnprob0, thin=5)
+        sampler.run_mcmc(e0, size, lnprob0=lnprob0)
 
         # Save results
         sampler, lnprob0, e0 = save_results(galaxy, sampler)

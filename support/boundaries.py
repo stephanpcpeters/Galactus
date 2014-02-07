@@ -110,6 +110,10 @@ def get_bounds(galaxy):
         upper = upper + [galaxy.warp_theta_bounds[1]] + [i[1] for i in galaxy.warp_z_bounds]
         lower = lower + [galaxy.warp_theta_bounds[0]] + [i[0] for i in galaxy.warp_z_bounds]
 
+    if galaxy.uncertainty_free:
+        lower.append(0.0)
+        upper.append(25.0)
+
 
     bounds = [(lower[i], upper[i]) for i in arange(len(upper))]  
 

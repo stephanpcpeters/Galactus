@@ -4,7 +4,7 @@
 from support.transforms import parameter_transformation
 from numpy import array, isnan, inf, ones, pi, log
 from support.mainmodel import model
-from support.checks import check_all
+from support.checks import check_all, check_hardboundaries
 from support.io import say
 
 def calc_error(galaxy, a, b):
@@ -27,11 +27,14 @@ def calc_error(galaxy, a, b):
 
     # Do the actual calculations
     dy = (a-b).flatten()
-    sigma = galaxy.noise[0]
+    #sigma = galaxy.noise[0]**2 
+
+    # Number of pixels with value larger than 3*sigma
+    #N = (b > (3*galaxy.noise[0])).sum()
 
     # Calculate the error
-    error = dy**2 
-    prob  = -error.sum() / (2. * sigma**2 )
+    error = 0.5 * dy**2 / galaxy.noise[0]**2# / N
+    prob  = -error.sum()
     return error, prob
 
 
@@ -43,7 +46,7 @@ def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, 
     galaxy.set_free_params(external_params)
 
     # Only run if the boundaries are okay
-    if nophysics or check_all(galaxy, bounds, upper_bound, lower_bound, False):
+    if check_hardboundaries(galaxy, upper_bound, lower_bound):#True:# nophysics or check_all(galaxy, bounds, upper_bound, lower_bound, False):
 
         # Run the model
         temperature = model(galaxy)[1][0]   
@@ -51,24 +54,20 @@ def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, 
         # Calculate the error    
         error, prob = calc_error(galaxy, temperature, galaxy.referenceimage[0].copy())
 
-        # Normalization cost
-        #norm = transformer.normalizedcost(galaxy.get_free_params(), 0.5)
-        norm = 0.0
-
+        
         # Calculate the priors
-        transformer = parameter_transformation(lower_bound, upper_bound)
-        prior = transformer.lninternalprior(external_params).sum()
-
-
+        #transformer = parameter_transformation(lower_bound, upper_bound)
+        prior = 0.0#transformer.lninternalprior(external_params).sum()
+        
         # Plot the error progression
         ##galaxy = plot_errorprogression(-prob, galaxy, nwalkers)
 
         # User output
         print "\n"
-        say("Error           %.4f" %  error.sum(), "highlightedgreen")
+        say("Error          %s" %  error.sum(), "highlightedgreen")
         say("Probability    %s" %  prob, "highlightedgreen")
         say("Prior          %s" %  prior, "highlightedgreen")
-        say("Normalization  %s" %  norm, "highlightedgreen")
+        say("Uncertainty    %s" %  galaxy.uncertainty, "highlightedgreen")
         print "\n"
     else:
         say("Log probability was -inf\n" , "highlightedgreen")
@@ -76,9 +75,8 @@ def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, 
         error = 1e40 * ones(m)
         prob = -inf
         prior = 0
-        norm = 0.0
 
-    return prob + prior - norm, error + norm
+    return prob + prior, error
 
 
 

@@ -34,6 +34,7 @@ def check_physics(galaxy):
         print "Ignoring physics"
         return True
 
+
     # Create the HI object
     hi = HI(galaxy)
 
@@ -52,9 +53,12 @@ def check_physics(galaxy):
     dKdz_total = hi.get_dKdz_total(r, height)
     dKdz_gas = hi.get_dKdz(r, height)
 
-    if sum(dKdz_total > dKdz_gas) > 0:
+    if sum(dKdz_total >= dKdz_gas) > 0:
         say("Gradient of the total vertical potential is smaller than gradient from only the gas", "highlightedred")
+        print dKdz_total >= dKdz_gas
+        print galaxy.velocitydispersion_function
         return False
+
     return True
 
 
