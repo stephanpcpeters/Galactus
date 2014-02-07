@@ -52,43 +52,26 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
         print ""
         say("Establishing initial coordinate system",color="cyan")
         print "> Creating grid (accuracy of %.0f, supersampling of %.0f)" % (galaxy.accuracy, galaxy.supersampling)
-    
-    # Generate the initial coordinate system
-    """if galaxy.halforwhole == "half":
-        x, y, z = mgrid[-padding - galaxy.height/2. + 0.5: galaxy.height/2.+padding: \
-                             1j*(galaxy.height + 2*padding)*galaxy.supersampling, \
-                        -padding - galaxy.width/2. : galaxy.width/2.+padding: \
-                             1j*(galaxy.width + 2*padding)*galaxy.supersampling, \
-                        -padding - galaxy.width + 0.5 : galaxy.width + padding : \
-                             1j*(2*galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)
-    else:
-        x, y, z = mgrid[-padding - galaxy.height/2. : galaxy.height/2.+padding-1:
-                             1j*(galaxy.height + 2*padding)*galaxy.supersampling, \
-                        -padding - galaxy.width/2.  : galaxy.width/2.+padding-1:
-                             1j*(galaxy.width + 2*padding)*galaxy.supersampling, \
-                        -padding - galaxy.width/2.  : galaxy.width/2.+padding-1 : \
-                             1j*(galaxy.width + 2*padding)*galaxy.accuracy].astype(float64)"""
-                            
-
+        print "> Resolution: %.f x %.f x %.f pc" % (galaxy.parsec_per_pixel/galaxy.supersampling,\
+                                                      galaxy.parsec_per_pixel/galaxy.supersampling,\
+                                                      galaxy.parsec_per_pixel/galaxy.accuracy)
+   
                              
     # Very confusing new scheme to generate coordinates. This makes sure that regardless of the supersampling / accuracy, the data
     #  remains centered on the same pixels. This is important when switching between accuracies.
     N = galaxy.height + 2*padding
     A = arange(N*galaxy.supersampling, dtype=float) / galaxy.supersampling
-    A -= A.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.height/2.) - 0.5
-   
+    A -= A.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.height/2.) - 0.5 + galaxy.shift_x
+    
     N = galaxy.width + 2*padding
     B = arange(N*galaxy.supersampling, dtype=float) / galaxy.supersampling
-    B -= B.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.width/2.) - 0.5 
-    
-    
+    B -= B.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.width/2.) - 0.5 + galaxy.shift_y 
+
     if galaxy.halforwhole == "half":
-        print 'half'
         N = galaxy.width*2 + 2*padding
         C = arange(N*galaxy.accuracy, dtype=float) / galaxy.accuracy
         C -= C.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.width) - 0.5
     else:
-        print 'whole'
         N = galaxy.width + 2*padding
         C = arange(N*galaxy.accuracy, dtype=float) / galaxy.accuracy
         C -= C.reshape((N,-1)).mean(axis=1)[0] + (padding + galaxy.width/2.) - 0.5
@@ -117,12 +100,6 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
         print "> Applying mask"
         x, y, z = apply_mask(x, y, z, galaxy)
         
-
-    # Shift the positions of the center
-    if verbose:
-        print "> Centering positions"
-    x = x - galaxy.shift_x
-    y = y - galaxy.shift_y
 
     # Apply the position angle to the data
     if verbose:
@@ -377,6 +354,10 @@ def model(galaxy, factor=1.0):
     for j, plane in enumerate(smoothtemperatures):
         smoothtemperatures[j] = joinback_antialiasing(plane, galaxy)
 
+    # Similar trick for the atoms
+    atoms = joinback_antialiasing(atoms, galaxy)
+    
+
 
     # Noise
     if not galaxy.noise is None and not galaxy.dofit:
@@ -387,7 +368,7 @@ def model(galaxy, factor=1.0):
             
 
     # Some user output
-    a = sum2(atoms)
+    a = sum2(atoms) * galaxy.v_cube_delta
     conversion = 8.41729E-58
     say("\nResults", color="cyan")
     print "> Total runtime", (time.time() - starttime),"seconds\n"
