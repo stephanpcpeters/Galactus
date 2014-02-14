@@ -11,13 +11,15 @@ from progressbar import ProgressBar
 from scipy.optimize import *
 from numpy import array, linspace, zeros, swapaxes, percentile, arctan, complex128,arccos,pi, mean, arange, abs, sqrt, meshgrid, isnan
 from support.parameters import Galaxy
+from scipy.interpolate import interp1d
 from support import costfunctions, boundaries
 from support.objects import Stellar, HI, Halo, HaloGrid, SMBH
 from support.transforms import parameter_transformation
 from scipy.integrate import quad
 from support import iniparse
 from os.path import exists
-from astropy.nddata.convolution.convolve import convolve_fft
+#from astropy.nddata.convolution.convolve import convolve_fft
+from astropy.convolution import convolve_fft
 
 
 G = 6.67384E-11 # N m^2 / kg^2
@@ -31,7 +33,6 @@ from os import chdir
 chdir("../..")
 
 def smooth(data, dx=1):
-
 	window = [1,2,4,2,1]
 	result = convolve_fft(data, window, normalize_kernel=True, ignore_edge_zeros=True )
 	assert len(result) == len(data)
@@ -106,6 +107,7 @@ def get_sane_sampler(filename, galaxy, N_samples=1000):
 	chain = swapaxes(sampler.chain, 0, 1)
 	chain = chain.reshape(chain.shape[0]*chain.shape[1], chain.shape[2])
 	chain = chain[-N_samples:, :]
+	chain[-1, :] = sampler.chain[sampler.lnprobability.max() == sampler.lnprobability][0]
 
 	# Get the boundaries
 	upper_bound, lower_bound = boundaries.get_bounds(galaxy)[:2]
@@ -139,6 +141,8 @@ def join_chains(chain1, chain2):
 	tmp[:,:,0] = chain1
 	tmp[:,:,1] = chain2
 	tmp = tmp.mean(axis=2)
+
+	print tmp
 
 	assert chain1.shape == tmp.shape, "Output chain shape does not make sense"
 
@@ -260,36 +264,61 @@ def plot_models(models, settings):
 
 	# rotations
 	pylab.figure(1)
+	dr = (r.max() - r.min())/10.
+	textpositions_x = linspace(r.min()+dr, r.max()-dr, 6)
+	textpositions_y = []
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_SMBH"])
 	pylab.fill_between(r, p5,  p95, color="#DD77AA", alpha=0.4)
 	pylab.fill_between(r, p10, p90, color="#AA4477", alpha=0.4)
 	pylab.fill_between(r, p25, p75, color="#771144", alpha=0.4)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[0])]
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_stellar"])
 	pylab.fill_between(r, p5,  p95, color="#DDDD77", alpha=0.5)
 	pylab.fill_between(r, p10, p90, color="#AAAA44", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#777711", alpha=0.5)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[1])]
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_halo"])
 	pylab.fill_between(r, p5,  p95, color="#DD7777", alpha=0.4)
 	pylab.fill_between(r, p10, p90, color="#AA4444", alpha=0.4)
 	pylab.fill_between(r, p25, p75, color="#771111", alpha=0.4)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[2])]
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_total"])
 	pylab.fill_between(r, p5,  p95, color="#99CCBB", alpha=0.5)
 	pylab.fill_between(r, p10, p90, color="#44AA88", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#117755", alpha=0.5)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[3])]
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["v_HI"])
 	pylab.fill_between(r, p5,  p95, color="#77AADD", alpha=0.5)
 	pylab.fill_between(r, p10, p90, color="#4477AA", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#114477", alpha=0.5)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[4])]
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(sqrt(models["v_HI"]**2 + models["v_SMBH"]**2 + models["v_stellar"]**2 + models["v_halo"]**2))
 	pylab.fill_between(r, p5,  p95, color="#C0C0C0", alpha=0.5)
 	pylab.fill_between(r, p10, p90, color="#CCCCCC", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#666666", alpha=0.5)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[5])]
+	texts = ['SMBH', 'Stellar', 'Observed', 'Halo', 'HI', 'Theoretical']
+
+	for xi, yi, text in zip(textpositions_x, textpositions_y, texts):
+		pylab.annotate(
+	        text, 
+	        xy = (xi, yi), xytext = (0,35),
+	        textcoords = 'offset points', ha = 'center', va = 'top',
+	        bbox = dict(boxstyle = 'round,pad=.1', fc='white', ec = 'white'),
+	        arrowprops = dict(arrowstyle = '->', connectionstyle = 'arc3,rad=0'))
+
+
+
+
+
+
+
 
 	pylab.xlabel("$r$ [pc]")
 	pylab.ylabel("$v\_{rot}$ [km/s]")
@@ -302,39 +331,56 @@ def plot_models(models, settings):
 
 	# Forces
 	pylab.figure(2)
+	dr = (r.max() - r.min())/10.
+	textpositions_x = linspace(r.min()+dr, r.max()-dr, 6)
+	textpositions_y = []
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_SMBH"])
 	pylab.fill_between(r, p5,  p95, color="#DD77AA", alpha=0.4)
 	pylab.fill_between(r, p10, p90, color="#AA4477", alpha=0.4)
 	pylab.fill_between(r, p25, p75, color="#771144", alpha=0.4)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[0])]
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_stellar"])
 	pylab.fill_between(r, p5,  p95, color="#DDDD77", alpha=0.5)
 	pylab.fill_between(r, p10, p90, color="#AAAA44", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#777711", alpha=0.5)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[1])]
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_total"])
 	pylab.fill_between(r, p5,  p95, color="#99CCBB", alpha=0.5)
 	pylab.fill_between(r, p10, p90, color="#44AA88", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#117755", alpha=0.5)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[2])]
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_halo"])
 	pylab.fill_between(r, p5,  p95, color="#DD7777", alpha=0.4)
 	pylab.fill_between(r, p10, p90, color="#AA4444", alpha=0.4)
 	pylab.fill_between(r, p25, p75, color="#771111", alpha=0.4)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[3])]
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_HI"])
 	pylab.fill_between(r, p5,  p95, color="#77AADD", alpha=0.5)
 	pylab.fill_between(r, p10, p90, color="#4477AA", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#114477", alpha=0.5)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[4])]
 
 
 	p5,p95,p10,p90,p75,p25 = get_percentiles(models["F_HI"] + models["F_SMBH"] + models["F_stellar"] + models["F_halo"])
 	pylab.fill_between(r, p5,  p95, color="#C0C0C0", alpha=0.5)
 	pylab.fill_between(r, p10, p90, color="#CCCCCC", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#666666", alpha=0.5)
+	textpositions_y += [interp1d(r,p75)(textpositions_x[5])]
 
 
+	texts = ['SMBH', 'Stellar', 'Observed', 'Halo', 'HI', 'Theoretical']
 
+	for xi, yi, text in zip(textpositions_x, textpositions_y, texts):
+		pylab.annotate(
+	        text, 
+	        xy = (xi, yi), xytext = (0,-15),
+	        textcoords = 'offset points', ha = 'center', va = 'top',
+	        bbox = dict(boxstyle = 'round,pad=.1', fc='white', ec = 'white'),
+	        arrowprops = dict(arrowstyle = '->', connectionstyle = 'arc3,rad=0'))
 
 
 
@@ -381,7 +427,7 @@ def plot_models(models, settings):
 	pylab.ylabel("$N$")
 	pylab.title("Error distribution")
 	pylab.hist(models["funs"], bins=16)
-	pylab.axvline(settings['threshold'], color="red")
+	#pylab.axvline(settings['threshold'], color="red")
 	pylab.tight_layout()
 	pylab.savefig("tools/hydrostatics/output/%s-histogram_mass.pdf" % settings["name"])
 	pylab.savefig("tools/hydrostatics/output/%s-histogram_mass.png" % settings["name"])
@@ -418,27 +464,6 @@ def fit_halo(models, i, halomodels, height=100):
 
 
 	# ======== FIT ROTATION CURVE ==========
-
-	def v(rho0, Rc, q, r):
-
-		if q == 1.0:
-			q = 0.999
-		q = complex(q)
-		fq = q * arccos(q) / sqrt(1-q**2)
-
-		# Convert to SI
-		density = rho0 / meter_per_parsec**3 * solarmass_in_kg
-		r0 = Rc * meter_per_parsec
-		x = r * meter_per_parsec
-
-		vh2inf = 4 * pi * G * density * r0**2 * fq
-		gamma = sqrt(1-q**2)/q
-		alpha = (1-q**2) * r0**2
-		vh2 = vh2inf * (1 - (gamma / arctan(gamma)) \
-			    * (q**2 * r0**2 / (x**2 + alpha))**0.5 \
-				* arctan((x**2 + alpha) / (q**2 * r0**2))**0.5)
-
-		return abs(sqrt(vh2)/1000)
 
 	def get_F(R, height, rho0, scalelength, q):
 		"""Calculate the vertical force Fz"""
@@ -558,26 +583,24 @@ def fit_halo(models, i, halomodels, height=100):
 		
 		#print vrot, forces
 
-		return forces + vrot
+		return forces + 2*vrot
 
 
 
-	[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9], disp=False, maxiter=1000, maxfun=4000, args=(models["r"].copy(),))
+	#[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9], disp=False, maxiter=1000, maxfun=4000, args=(models["r"].copy(),))
 
-	#bounds = ((0.0, 10.0), (100.0, 10000), (0.5, 5.5))
-	#[rho0, Rc, q ] = minimize(f, [0.8, 800, 0.9], bounds=bounds, method='SLSQP', args=(models["r"].copy(),))["x"]
-
+	bounds = ((0.0, 10.0), (100.0, 10000), (0.5, 5.5))
+	[rho0, Rc, q ] = minimize(f, [0.8, 800, 0.9], bounds=bounds, method='COBYLA', args=(models["r"].copy(),))["x"]
 
 
 	error = f([rho0, Rc, q ], models["r"].copy())
-	ve = v(rho0, Rc, q, models["r"].copy())
+	ve = get_v(models["r"].copy(), 100, rho0, Rc, q)
 	F = get_dKdz(models["r"].copy(), 100, rho0, Rc, q)
-
-	print rho0, Rc, q
 
 	# Check if the values are at least physical
 	if q < 0 or Rc < 0 or rho0 < 0:
 		error = 1
+	print rho0, Rc, q, error
 
 
  
@@ -631,7 +654,7 @@ def fit_halos(models, settings):
 		pbar.update(100.0 * i / models["v_total"].shape[1])
 	pbar.finish()
 
-	m = funs <= settings['threshold']
+	m = funs <= percentile(funs, 25)
 
 
 	print "Valid models:", sum(1*m)
@@ -675,7 +698,6 @@ def get_settings(filename):
 	settings["r1"] = config.getfloat("radii", "r1")
 	settings["r2"] = config.getfloat("radii", "r2")
 	settings["N"] = config.getint("fitting", "N")
-	settings["threshold"] = config.getfloat("fitting", "threshold")
 
 	# Get the name
 	settings["name"] = config.get("main", "name")
@@ -712,6 +734,7 @@ def parse(filename):
 
 	# Get the various data files
 	galaxy, stellar, sampler = load_base_data(settings)
+	galaxy.uncertainty_free= False
 
 	# Fit the models to the data
  	models = various_models(galaxy, stellar, sampler, x1=settings["r1"], x2=settings["r2"], N_samples=settings["N"])
