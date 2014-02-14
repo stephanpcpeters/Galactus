@@ -303,7 +303,7 @@ def plot_models(models, settings):
 	pylab.fill_between(r, p10, p90, color="#CCCCCC", alpha=0.5)
 	pylab.fill_between(r, p25, p75, color="#666666", alpha=0.5)
 	textpositions_y += [interp1d(r,p75)(textpositions_x[5])]
-	texts = ['SMBH', 'Stellar', 'Observed', 'Halo', 'HI', 'Theoretical']
+	texts = ['SMBH', 'Stellar',  'Halo', 'Observed','HI', 'Theoretical']
 
 	for xi, yi, text in zip(textpositions_x, textpositions_y, texts):
 		pylab.annotate(
@@ -590,7 +590,8 @@ def fit_halo(models, i, halomodels, height=100):
 	#[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9], disp=False, maxiter=1000, maxfun=4000, args=(models["r"].copy(),))
 
 	bounds = ((0.0, 10.0), (100.0, 10000), (0.5, 5.5))
-	[rho0, Rc, q ] = minimize(f, [0.8, 800, 0.9], bounds=bounds, method='COBYLA', args=(models["r"].copy(),))["x"]
+	bounds = ((0.0, 10.0), (100.0, 10000), (1, 1.0001))
+	[rho0, Rc, q ] = minimize(f, [0.8, 800, 0.9], bounds=bounds, method='SLSQP', args=(models["r"].copy(),))["x"]
 
 
 	error = f([rho0, Rc, q ], models["r"].copy())

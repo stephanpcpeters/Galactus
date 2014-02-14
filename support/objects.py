@@ -7,6 +7,7 @@ from scipy.special import ellipe as E
 from copy import deepcopy
 from scipy.special import ellipk as K
 from numpy.random import normal
+from support import functions
 from support.parameters import Galaxy
 from os.path import exists
 from scipy.interpolate import interp1d
@@ -387,6 +388,8 @@ class HI:
         self.flaring_y =  array(galaxy.flaring_y) * pc
         self.flaring_x =  array(galaxy.flaring_x) * pc
 
+        self.galaxy = galaxy
+
         return    
 
 
@@ -434,18 +437,22 @@ class HI:
     def get_vobs(self, xnew):
         """Get the velocity range. Takes in [parsec], returns in [km/s]"""
 
-        x, y = self.rotationcurve_x, self.rotationcurve_y            
-        f = interp1d(x, y, bounds_error=False, fill_value=0.0)
+        #x, y = self.rotationcurve_x, self.rotationcurve_y            
+        #f = interp1d(x, y, bounds_error=False, fill_value=0.0)
 
-        return f(xnew)
+        return functions.rotationcurve(self.galaxy, xnew/ self.galaxy.parsec_per_pixel)
 
 
     def get_surfacedensity(self, xnew, factor=1.4):
         """Get the surface density at radius R. Takes in [parsec], returns [atoms / cm^2]"""
 
-        x, y = self.surfacedensity_x, self.surfacedensity_y
-        f = interp1d(x, y, bounds_error=False, fill_value=0.0)
-        return f(xnew) * 10**20 * factor
+        #x, y = self.surfacedensity_x, self.surfacedensity_y
+        #f = interp1d(x, y, bounds_error=False, fill_value=0.0)
+        #return f(xnew) * 10**20 * factor
+
+        return functions.surfacedensity(self.galaxy, xnew / self.galaxy.parsec_per_pixel)
+
+
 
     def get_enclosedmass(self, xnew):
         """Returns the enclosed mass, assuming an infinitely thin disk.
