@@ -4,10 +4,12 @@
 import sys
 sys.path.append("../..")
 
+
 from sys import argv
 import pylab
 import emcee, gzip, cPickle
 from progressbar import ProgressBar
+import numpy.random
 from scipy.optimize import *
 from numpy import array, linspace, zeros, swapaxes, percentile, arctan, complex128,arccos,pi, mean, arange, abs, sqrt, meshgrid, isnan
 from support.parameters import Galaxy
@@ -20,6 +22,7 @@ from support import iniparse
 from os.path import exists
 #from astropy.nddata.convolution.convolve import convolve_fft
 from astropy.convolution import convolve_fft
+import triangle
 
 
 G = 6.67384E-11 # N m^2 / kg^2
@@ -32,24 +35,6 @@ solarmass_in_kg     = 1.988435e30
 from os import chdir
 chdir("../..")
 
-def smooth(data, dx=1):
-	window = [1,2,4,2,1]
-	result = convolve_fft(data, window, normalize_kernel=True, ignore_edge_zeros=True )
-	assert len(result) == len(data)
-	return result	
-	"""
-    if len(data.shape) == 1:
-        result = zeros(len(data))
-        for i in range(len(data)):
-            result[i] = mean(data[max([0,i-dx]):min([len(data),i+dx+1])])
-
-        return result
-
-    else:
-        result = zeros(data.shape)
-        for i in range(data.shape[1]):
-            result[:,i] = data[:,max([0,i-dx]):min([data.shape[1],i+dx+1])].mean(axis=1)
-            """
 
 
 def findrange(names, keyword):
@@ -67,7 +52,7 @@ def findrange(names, keyword):
 
 
 def smoothchains(chain, galaxy):
-
+    
     # Get the names
     names = galaxy.get_free_names()
 
@@ -89,10 +74,25 @@ def smoothchains(chain, galaxy):
     # Get the range
     if galaxy.velocitydispersion_function == 4:
         a, b = findrange(names, "sigma") 
-        chain[a:b] = smooth(chain[a:b],1)
+        chain[a:b] = smooth2(chain[a:b],1)
 
 
     return chain
+
+
+def smooth(data, dx=1):
+
+    window = [1,2,1]
+    result = convolve_fft(data, window, normalize_kernel=True, ignore_edge_zeros=True )
+    assert len(result) == len(data)
+    return result   
+
+def smooth2(data, dx=1):
+
+    window = [2,2,2,2,2]
+    result = convolve_fft(data, window, normalize_kernel=True, ignore_edge_zeros=True )
+    assert len(result) == len(data)
+    return result   
 
 
 def get_sane_sampler(filename, galaxy, N_samples=1000):
@@ -107,6 +107,7 @@ def get_sane_sampler(filename, galaxy, N_samples=1000):
 	chain = swapaxes(sampler.chain, 0, 1)
 	chain = chain.reshape(chain.shape[0]*chain.shape[1], chain.shape[2])
 	chain = chain[-N_samples:, :]
+
 	chain[-1, :] = sampler.chain[sampler.lnprobability.max() == sampler.lnprobability][0]
 
 	# Get the boundaries
@@ -119,15 +120,15 @@ def get_sane_sampler(filename, galaxy, N_samples=1000):
     # Santize the chain to internal coordinates
 	print "\nParsing the sampler into internal coordinates for %s samples" % (sampler.chain.shape[0]*sampler.chain.shape[1]) 
 
-	pbar = ProgressBar()
-	pbar.start()   
-	count = 0
-	for i in range(chain.shape[0]):
-		chain[i,:] = smoothchains(transformer.external_to_internal(chain[i,:]), galaxy)
-		#chain[i,:] = transformer.external_to_internal(chain[i,:])
-		pbar.update(100.0*count / chain.shape[0] )
-		count += 1
-	pbar.finish()
+	#pbar = ProgressBar()
+	#pbar.start()   
+	#count = 0
+	#for i in range(chain.shape[0]):
+	#	chain[i,:] = smoothchains(chain[i,:], galaxy)
+	#	#chain[i,:] = transformer.external_to_internal(chain[i,:])
+	#	pbar.update(100.0*count / chain.shape[0] )
+	#	count += 1
+	#pbar.finish()
 	return chain
 
 
@@ -164,9 +165,26 @@ def load_base_data(settings):
 	chain_right = get_sane_sampler(settings["sampler_right"], galaxy_right, settings["N"])
 
 	# Combine the chains
-	chain = join_chains(chain_left, chain_right)
+	#chain = join_chains(chain_left, chain_right)
 
-	return galaxy_right, stellar_left, chain
+	# Combine the chains
+	combined = zeros((2, chain_left.shape[0], chain_left.shape[1]))
+	combined[0,:,:] = chain_left
+	combined[1,:,:] = chain_right
+	combined = combined.mean(axis=0)
+
+	# Average the combined chain
+	print "Averaging the combined chain"
+	pbar = ProgressBar()
+	pbar.start()   
+	count = 0
+	for i in range(combined.shape[0]):
+		combined[i,:] = smoothchains(combined[i,:], galaxy_left)
+		pbar.update(100.0*count / combined.shape[0] )
+		count += 1
+	pbar.finish()
+
+	return galaxy_right, stellar_left, combined
 
 
 def various_models(galaxy, stellar, chain, x1=2000, x2=9000, N_samples=10000):
@@ -578,30 +596,113 @@ def fit_halo(models, i, halomodels, height=100):
 		F0 = rescale(F0, F_fit)
 		F1 = rescale(F1, F_fit)
 
-		vrot   = ((v0-v1)**2).sum() / len(r) / 2
-		forces = ((F0-F1)**2).sum() / len(r) / 2
+		vrot   = ((v0-v1)**2).sum() 
+		forces = ((F0-F1)**2).sum() 
 		
 		#print vrot, forces
 
-		return forces + 2*vrot
+		return forces + vrot
 
 
 
 	#[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9], disp=False, maxiter=1000, maxfun=4000, args=(models["r"].copy(),))
 
-	bounds = ((0.0, 10.0), (100.0, 10000), (0.5, 5.5))
-	bounds = ((0.0, 10.0), (100.0, 10000), (1, 1.0001))
+	bounds = ((0.0, 2.0), (100.0, 10000), (0.5, 5.5))
 	[rho0, Rc, q ] = minimize(f, [0.8, 800, 0.9], bounds=bounds, method='SLSQP', args=(models["r"].copy(),))["x"]
+
+
+
+
+
+
+
+	def lnprob(theta, r):
+		"""Fitting function for MCMC. Includes boundaries"""
+
+
+		for i, param in enumerate(theta):
+			if param < bounds[i][0] or param > bounds[i][1]:
+				return -numpy.inf
+
+		lp = -0.5*f(theta, r)
+		if not numpy.isfinite([lp]):
+			return -numpy.inf
+		return lp
+
+
+
+	ndim, nwalkers = 3, 50
+	pos = [array([rho0, Rc, q ]) + 1e-4*numpy.random.randn(ndim) for i in range(nwalkers)]
+	sampler = emcee.EnsembleSampler(nwalkers, ndim, lnprob, args=([r]))
+
+	# Clear and run the production chain.	print("Running MCMC...")
+	sampler.run_mcmc(pos, 5000, rstate0=numpy.random.get_state())
+	print("Done.")
+
+
+	"""
+	pylab.close('all')
+	for i in range(sampler.chain.shape[2]):
+		pylab.figure()
+		pylab.title("%s" % i)
+		for j in range(sampler.chain.shape[0]):
+			pylab.plot(sampler.chain[j,:,i], color='black', alpha=0.3)
+		pylab.tight_layout()
+	pylab.show()
+
+	raise SystemExit
+
+
+	"""
+
+
+
+
+
+
+
+
+
+
+
+
+	burnin = 4000
+	samples = sampler.chain[:, burnin:, :].reshape((-1, ndim))
+	
+	rho0, Rc, q = map(lambda v: (v[1], v[2]-v[1], v[1]-v[0]),
+	                             zip(*numpy.percentile(samples, [16, 50, 84],
+	                                                axis=0)))
+	
+	#print "rho0", rho0
+	#print "Rc", Rc
+	#print "q", q
+
+	rho0 = rho0[0]
+	Rc = Rc[0]
+	q = q[0]
+
+
 
 
 	error = f([rho0, Rc, q ], models["r"].copy())
 	ve = get_v(models["r"].copy(), 100, rho0, Rc, q)
 	F = get_dKdz(models["r"].copy(), 100, rho0, Rc, q)
 
-	# Check if the values are at least physical
-	if q < 0 or Rc < 0 or rho0 < 0:
-		error = 1
-	print rho0, Rc, q, error
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
  
@@ -618,7 +719,7 @@ def fit_halo(models, i, halomodels, height=100):
 
 		pylab.show()
 
-	return -abs(F), abs(ve), q, Rc, rho0, error, 1
+	return -abs(F), abs(ve), q, Rc, rho0, error, 1, samples
 
 
 
@@ -643,8 +744,9 @@ def fit_halos(models, settings):
 
 	pbar = ProgressBar()
 	pbar.start()   
+	super_samples = zeros((50000, models["v_total"].shape[1], 3))
 	for i in range(models["v_total"].shape[1]):
-		F, v, q, scalelength, density, fun, Mhalo = fit_halo(models, i, halomodels)
+		F, v, q, scalelength, density, fun, Mhalo, samples = fit_halo(models, i, halomodels)
 		Qs[i] = q
 		centraldensities[i] = density
 		funs[i] = fun
@@ -652,8 +754,61 @@ def fit_halos(models, settings):
 		vs[:,i] = v
 		Fs[:,i] = F
 		Mhalos[i] = Mhalo
+		super_samples[:,i,:] = samples
+
 		pbar.update(100.0 * i / models["v_total"].shape[1])
+
+
 	pbar.finish()
+
+	samples = super_samples.reshape((super_samples.shape[0]*super_samples.shape[1], 3))
+
+	pylab.close('all')
+	pylab.figure(1)
+	pylab.xlabel('rho0 [Msun/pc$^3$')
+	pylab.ylabel("N")
+	pylab.hist(samples[:,0], bins=40)
+	pylab.savefig("rho0.png")
+
+
+	pylab.figure(2)
+	pylab.xlabel('Rc')
+	pylab.ylabel("N")
+	pylab.hist(samples[:,1], bins=40)
+	pylab.savefig("Rc.png")
+
+
+	pylab.figure(3)
+	pylab.xlabel('q')
+	pylab.ylabel("N")
+	pylab.hist(samples[:,2], bins=40)
+	pylab.savefig("q.png")
+
+	pylab.close('all')
+
+
+
+
+
+
+	rho0, Rc, q = map(lambda v: (v[1], v[2]-v[1], v[1]-v[0]),
+	                             zip(*numpy.percentile(samples, [16, 50, 84],
+	                                                axis=0)))
+	
+	print "rho0", rho0
+	print "Rc", Rc
+	print "q", q
+
+
+
+
+	fig = triangle.corner(samples, labels=["$\\rho_0$", "$R_c$", "$q$"], truths=[rho0[0], Rc[0], q[0]])
+	fig.savefig("triangle.png")
+	pylab.close('all')
+
+
+
+
 
 	m = funs <= percentile(funs, 25)
 
