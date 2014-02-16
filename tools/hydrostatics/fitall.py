@@ -11,6 +11,7 @@ from halosampler import load_base_data
 from haloplotting import plot_models
 from halosettings import get_settings
 from halorandominstance import various_models
+from haloMLstellar import get_maxML
 
 # Needed to get to the models in the main directory
 from os import chdir
@@ -31,10 +32,10 @@ def parse(filename):
  	models = various_models(galaxy, stellar, sampler, x1=settings["r1"], x2=settings["r2"], N_samples=settings["N"])
 
  	# Estimate ML
- 	#maximumML = estimate(models, settings)
+ 	maximumML = get_maxML(models, settings, galaxy, sampler)
 
  	# Fit all the models
-	models = fit_halos(models, settings)
+	models = fit_halos(models, settings, maximumML)
 
 	# Plot the result
  	plot_models(models, settings)
