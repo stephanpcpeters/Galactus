@@ -47,16 +47,16 @@ def various_models(galaxy, stellar, chain, x1=2000, x2=9000, N_samples=10000):
 		# Get the rotations from the HI
 		v_HI[:,i]      = neutral_hydrogen.get_vgas(r.copy())
 		v_total[:,i]   = neutral_hydrogen.get_vobs(r.copy())
-		v_stellar[:,i] = stars.get_vstar(r.copy())
-		blackhole      = SMBH(v_HI[:,i].max())
-		v_SMBH[:,i]    = blackhole.get_vSMBH(r.copy())
+		#v_stellar[:,i] = stars.get_vstar(r.copy())
+		#blackhole      = SMBH(v_HI[:,i].max())
+		#v_SMBH[:,i]    = blackhole.get_vSMBH(r.copy())
 
 
 		# Get the forces
 		F_total[:,i]   = neutral_hydrogen.get_dKdz_total(r.copy(), height) 
 		F_HI[:,i]      = neutral_hydrogen.get_dKdz(r.copy(), height)
-		F_stellar[:,i] = stars.get_dKdz(r.copy() , height) 
-		F_SMBH[:,i]    = blackhole.get_dKdz(r.copy() , height) 
+		#F_stellar[:,i] = stars.get_dKdz(r.copy() , height) 
+		#F_SMBH[:,i]    = blackhole.get_dKdz(r.copy() , height) 
 	pbar.finish()
 
     # Create a results object

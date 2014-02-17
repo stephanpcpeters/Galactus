@@ -2,7 +2,7 @@
 
 from support.objects import Stellar
 import numpy.random
-from numpy import zeros, array, arccos, save, sqrt, complex128, pi, arctan, percentile, sqrt
+from numpy import zeros, array, arccos, save, sqrt, complex128, pi, arctan, percentile, sqrt, histogram2d
 from progressbar import ProgressBar
 from scipy.optimize import minimize
 import emcee
@@ -92,7 +92,7 @@ def fit_halo(models, i, halomodels, stellar, maximumML, height=100):
 		assert a(0.5, 11) == 90.75
 		assert b(1, 2, 0.5, 11) == 95.75
 		assert c(1) == 1.
-		assert ("%.5g" % h(1,2,0.5,11)) == "93.835"
+		assert ("%.5g" % h(1,2,0.5,11))== "93.835"
 		assert '1.7321' == ("%.5g" % gamma(0.5).real)
 		assert '1.022' == ("%.5g" % nu(1.,2.,0.5,11.).real)
 		assert '0.10271' == ("%.5g" % mu(1,2,0.5,11).real)
@@ -158,40 +158,19 @@ def fit_halo(models, i, halomodels, stellar, maximumML, height=100):
 		F_fit = F_total - F_HI - F_stellar - F_SMBH - F_halo
 
 		# Normalize the results
-		#tmp = sqrt(v_total**2 - v_HI**2)
-		#v_fit = ( abs(v_fit) - tmp.min() ) / ( tmp.max() - tmp.min() )
-		
-		#tmp = F_total - F_HI
-		#F_fit = (F_fit - tmp.min() ) / ( tmp.max() - tmp.min() )
-
-
-		#save("vfit.npy", v_fit)
-		#save("Ffit.npy", F_fit)
-		#save("vtotal.npy", v_total)
-		#save("Ftotal.npy", F_total)
-		#raise SystemExit
-
-
-		#v_fit = v_fit / v_total.max()
-		#F_fit = F_fit / F_fit.min()
-
-		#dv = abs(v_fit) / 125**2
-		#dF = F_fit**2 / (-0.0008)**2
-
-
-
 		vrot   = v_fit**2 / v_total.max()**2
 		forces = F_fit**2 / F_total.min()**2
-		#print forces.sum() ,vrot.sum(), forces.sum() + vrot.sum()
-		
+
 		return forces.sum() + vrot.sum()
 
 
 
-	#[rho0, Rc, q ] = fmin(f, [0.8, 800, 0.9], disp=False, maxiter=1000, maxfun=4000, args=(models["r"].copy(),))
-
-	bounds = ((0.0, 2.0), (100.0, 10000), (0.5, 5.5), (0.0, maximumML))
-	[rho0, Rc, q, ML ] = minimize(f, [0.8, 800, 0.9, 1.0], bounds=bounds, method='SLSQP', args=(models["r"].copy(),))["x"]
+	# Initial fit to the data
+	bounds = ((0.0, 2.0), (100.0, 10000), (0.98, 0.99), (0.49, 0.51))
+	[rho0, Rc, q, ML ] = minimize(f, [numpy.random.uniform(bounds[0][0], bounds[0][1]), \
+										numpy.random.uniform(bounds[1][0], bounds[1][1]), \
+										numpy.random.uniform(bounds[2][0], bounds[2][1]), \
+										numpy.random.uniform(bounds[3][0], bounds[3][1])], bounds=bounds, method='SLSQP', args=(models["r"].copy(),))["x"]
 
 
 
@@ -199,91 +178,16 @@ def fit_halo(models, i, halomodels, stellar, maximumML, height=100):
 
 
 
-	def lnprob(theta, r):
-		"""Fitting function for MCMC. Includes boundaries"""
-
-
-		for i, param in enumerate(theta):
-			if param < bounds[i][0] or param > bounds[i][1]:
-				return -numpy.inf
-
-		lp = -0.5*f(theta, r)
-		if not numpy.isfinite([lp]):
-			return -numpy.inf
-		return lp
-
-
-
-	ndim, nwalkers = 4, 30
-	pos = [array([rho0, Rc, q, ML ]) + 1e-4*numpy.random.randn(ndim) for i in range(nwalkers)]
-	sampler = emcee.EnsembleSampler(nwalkers, ndim, lnprob, args=([r]))
-
-	# Clear and run the production chain.	print("Running MCMC...")
-	sampler.run_mcmc(pos, 5000, rstate0=numpy.random.get_state())
-	print("Done.")
-
-	
-	pylab.close('all')
-	for i in range(sampler.chain.shape[2]):
-		pylab.figure()
-		pylab.title("%s" % i)
-		for j in range(sampler.chain.shape[0]):
-			pylab.plot(sampler.chain[j,:,i], color='black', alpha=0.3)
-		pylab.tight_layout()
-	#pylab.show()
-
-	
-
-
-
-
-
-
-
-
-	# Flatten the list
-	burnin = 4000
-	samples = sampler.chain[:, burnin:, :].reshape((-1, ndim))
-
-
-
-	# Lnprobability
-	lnprob = sampler.lnprobability[:, burnin:].flatten()
-
-	# Get the best sample
-	best_sample = samples[lnprob.argmax(), :]
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
 
 
 	
-	rho0, Rc, q, ML = map(lambda v: (v[1], v[2]-v[1], v[1]-v[0]),
-	                             zip(*percentile(samples, [16, 50, 84],
-	                                                axis=0)))
-	
-	print "rho0", rho0,best_sample[0]
-	print "Rc", Rc,best_sample[1]
-	print "q", q,best_sample[2]
-	print "ML", ML,best_sample[3]
-
-	rho0 = best_sample[0]
-	Rc = best_sample[1]
-	q = best_sample[2]
-	ML = best_sample[3]
-
+	print "rho0", rho0
+	print "Rc", Rc
+	print "q", q
+	print "ML", ML
 
 
 	error = f([rho0, Rc, q, ML], models["r"].copy())
@@ -293,8 +197,8 @@ def fit_halo(models, i, halomodels, stellar, maximumML, height=100):
 
 
 	stellar.ML = ML
-	v_stellar = stellar.get_vstar(r.copy())
-	F_stellar = stellar.get_dKdz(r.copy() , 100) 
+	v_stellar = stellar.get_vstar(models["r"].copy())
+	F_stellar = stellar.get_dKdz(models["r"].copy() , 100) 
 
 
 
@@ -304,15 +208,9 @@ def fit_halo(models, i, halomodels, stellar, maximumML, height=100):
 
 
 
-	return -abs(F), abs(ve), q, Rc, rho0, ML, error, 1, samples, v_stellar, F_stellar
+	return -abs(F), abs(ve), q, Rc, rho0, ML, error, 1, None, v_stellar, F_stellar
 
 
-
-def estimateML(settings, galaxy):
-
-
-
-	return
 
 
 def fit_halos(models, settings, maximumML):
@@ -329,6 +227,8 @@ def fit_halos(models, settings, maximumML):
 	Mhalos           = zeros(models["v_total"].shape[1])
 	vs               = zeros((models["v_total"].shape[0], models["v_total"].shape[1]))
 	Fs               = zeros((models["v_total"].shape[0], models["v_total"].shape[1]))
+	vstellar         = zeros((models["v_total"].shape[0], models["v_total"].shape[1]))
+	Fstellar         = zeros((models["v_total"].shape[0], models["v_total"].shape[1]))
 	
 
 	# Create the stellar module
@@ -340,7 +240,6 @@ def fit_halos(models, settings, maximumML):
 
 	pbar = ProgressBar()
 	pbar.start()   
-	super_samples = []#zeros((50000, models["v_total"].shape[1], 3))
 	for i in range(models["v_total"].shape[1]):
 		F, v, q, scalelength, density, ML, fun, Mhalo, samples, v_star, F_star = fit_halo(models, i, halomodels, stellar, maximumML)
 		Qs[i] = q
@@ -350,62 +249,13 @@ def fit_halos(models, settings, maximumML):
 		vs[:,i] = v
 		Fs[:,i] = F
 		Mhalos[i] = Mhalo
-		super_samples.append(samples)
 
-		models["v_stellar"][:,i]  = v_star  
-		models["F_stellar"][:,i]  = F_star  
+		vstellar[:,i]  = v_star  
+		Fstellar[:,i]  = F_star  
 		pbar.update(100.0 * i / models["v_total"].shape[1])
 
 	pbar.finish()
 
-	super_samples = array(super_samples)
-	print super_samples.shape
-
-	samples = super_samples.reshape((super_samples.shape[0]*super_samples.shape[1], 4))
-
-	pylab.close('all')
-	pylab.figure(1)
-	pylab.xlabel('rho0 [Msun/pc$^3$')
-	pylab.ylabel("N")
-	pylab.hist(samples[:,0], bins=40)
-	pylab.savefig("rho0.png")
-
-
-	pylab.figure(2)
-	pylab.xlabel('Rc')
-	pylab.ylabel("N")
-	pylab.hist(samples[:,1], bins=40)
-	pylab.savefig("Rc.png")
-
-
-	pylab.figure(3)
-	pylab.xlabel('q')
-	pylab.ylabel("N")
-	pylab.hist(samples[:,2], bins=40)
-	pylab.savefig("q.png")
-
-	pylab.close('all')
-
-
-
-
-
-
-	rho0, Rc, q, ML = map(lambda v: (v[1], v[2]-v[1], v[1]-v[0]),
-	                             zip(*percentile(samples, [16, 50, 84],
-	                                                axis=0)))
-	
-	print "rho0", rho0
-	print "Rc", Rc
-	print "q", q
-	print "ML", ML
-
-
-
-
-	fig = triangle.corner(samples, labels=["$\\rho_0$", "$R_c$", "$q$", "M/L"])
-	fig.savefig("triangle.png")
-	pylab.close('all')
 
 	models["Q"] = Qs
 	models["centraldensity"] = centraldensities

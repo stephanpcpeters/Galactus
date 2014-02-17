@@ -1,14 +1,15 @@
 """Sampler control"""
 
 from support.transforms import parameter_transformation
-from astropy.convolution import convolve_fft
+#from astropy.convolution import convolve_fft
+from numpy import convolve
 from support.parameters import Galaxy
 from support.objects import Stellar, HI, SMBH, Halo
 from support import costfunctions
 from support import boundaries
 import cPickle, gzip
 from progressbar import ProgressBar
-from numpy import swapaxes, zeros, arange
+from numpy import swapaxes, zeros, arange, array
 
 def findrange(names, keyword):
 
@@ -92,15 +93,17 @@ def smoothchains(chain, galaxy):
 
 def smooth(data, dx=1):
 
-    window = [1,2,1]
-    result = convolve_fft(data, window, normalize_kernel=True, ignore_edge_zeros=True )
+    window = array([1,2,1], dtype=float)
+    window = window / window.sum()
+    result = convolve(data, window, mode='same' )
     assert len(result) == len(data)
     return result   
 
 def smooth2(data, dx=1):
 
-    window = [2,2,2,2,2]
-    result = convolve_fft(data, window, normalize_kernel=True, ignore_edge_zeros=True )
+    window = array([2,2,2,2,2], dtype=float)
+    window = window / window.sum()
+    result = convolve(data, window, mode='same' )
     assert len(result) == len(data)
     return result   
 
