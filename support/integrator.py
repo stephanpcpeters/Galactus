@@ -1,10 +1,17 @@
 """Integration library that performs the line-of-sight integration"""
 
-from support import *
+from . import *
 import pyublas
 import integrator2
 import time
-from numpy import * 
+from numpy import zeros, ones, abs, sqrt
+
+try:
+    from numpy import float128
+except (ImportError, AttributeError):
+    from numpy import float64 as float128
+    import warnings
+    warnings.warn("float128 not available, using float64")
 
 def _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy, verbose=True):
     """Integrate the model assuming there is no absorption present."""
@@ -19,16 +26,16 @@ def _integrate_without_absorption(density, v_obs, sigma, cm_per_pixel, mask, gal
     starttime = time.time()
 
     if verbose:
-        print "> Calculating total mass"
-    integrator2.integrate_noabsorption(density, v_obs, sigma, galaxy.v_cube_min, galaxy.v_cube_N, galaxy.v_cube_delta, \
+        print("> Calculating total mass")
+    integrator2.integrate_noabsorption(density, v_obs, sigma, galaxy.v_cube_min, galaxy.v_cube_N, galaxy.v_cube_delta,
                                            cm_per_pixel/galaxy.accuracy, total_atoms, mask)
     if verbose:
-        print "  %.2f seconds" % (time.time() - starttime)
+        print("  %.2f seconds" % (time.time() - starttime))
    
     
     # Visible mass and missing mass
     if verbose:
-        print "> Applying optically thin model"
+        print("> Applying optically thin model")
     total_atoms   = total_atoms * cm_per_pixel**2
     temperatures = total_atoms / (1.8127107276220861e+18 * cm_per_pixel**2) / galaxy.v_cube_delta
     del mask
@@ -49,11 +56,11 @@ def _integrate_with_absorption(density, v_obs, sigma, cm_per_pixel, mask, galaxy
     # Get tau
     # TAU IS REFERENCED HERE, THIS IS NOT HOW PYTHON SHOULD BEHAVE!
     # HOWEVER IT IS EXPECTED! NO WORRIES
-    print "> Calculating absorption tau"
-    integrator2.integrate_tau(density * cm_per_pixel / galaxy.accuracy, v_obs, sigma, galaxy.v_cube_min, \
-                                galaxy.v_cube_N, galaxy.v_cube_delta, cm_per_pixel/galaxy.accuracy, \
+    print("> Calculating absorption tau")
+    integrator2.integrate_tau(density * cm_per_pixel / galaxy.accuracy, v_obs, sigma, galaxy.v_cube_min,
+                                galaxy.v_cube_N, galaxy.v_cube_delta, cm_per_pixel/galaxy.accuracy,
                                 galaxy.T_spin * ones(density.shape),  temperatures, mask)
-    print " %.2f seconds" % (time.time() - starttime)
+    print(" %.2f seconds" % (time.time() - starttime))
 
 
 

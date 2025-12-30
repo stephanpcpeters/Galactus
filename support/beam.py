@@ -4,9 +4,16 @@ This module only generates the kernel and then sends the actual data to
 the C++ beam2 module."""
 
 import time
-from support.io import say
+from .io import say
 import beam2
-from numpy import isnan, arange, array, exp, ceil,  sqrt, log, float128,float64
+from numpy import isnan, arange, array, exp, ceil, sqrt, log, float64
+
+try:
+    from numpy import float128
+except (ImportError, AttributeError):
+    from numpy import float64 as float128
+    import warnings
+    warnings.warn("float128 not available, using float64")
 
 def smooth_cube(cube, galaxy, fwhm, verbose=True, plot=False):
     """Expects a cube of shape VXY and applies a smooth"""
@@ -29,7 +36,7 @@ def smooth_cube(cube, galaxy, fwhm, verbose=True, plot=False):
     for index in channels:
         beam2.convolve(cube[index, :, :], kernel)
     if verbose:
-        print "  %.2f seconds" % (time.time() - starttime)
+        print("  %.2f seconds" % (time.time() - starttime))
     
     """
     === debug routines ===
