@@ -1,31 +1,31 @@
 """Sampler control functions"""
 
 import gzip
-import cPickle
+import pickle
 import shutil
 from numpy import array, arange, inf
 import numpy.random
 import emcee
 from os import rename
-from support.transforms import parameter_transformation
-from support.checks import fix_parameterset, fix_hardboundaries
-from support.io import say
-from support import mainmodel
-from support.fitting import plot_error_PV
-from support.output import plot_interpolated
-from support.costfunctions import lnprob2
-from support import boundaries
+from .transforms import parameter_transformation
+from .checks import fix_parameterset, fix_hardboundaries
+from .io import say
+from . import mainmodel
+from .fitting import plot_error_PV
+from .output import plot_interpolated
+from .costfunctions import lnprob2
+from . import boundaries
 
 
 
 def print_autocor(sampler):
     """Print the autocorrelation of the sampler"""
 
-    try:    
-        print "Acceptance fraction", sampler.acceptance_fraction
-        print "ACOR", sampler.acor
+    try:
+        print("Acceptance fraction", sampler.acceptance_fraction)
+        print("ACOR", sampler.acor)
     except RuntimeError:
-        print "Unable to calculate auto-correlation, probably too small"
+        print("Unable to calculate auto-correlation, probably too small")
 
     return
     
@@ -111,7 +111,7 @@ def new_sampler(upper_bound, lower_bound, bounds, galaxy):
     say("Numbers of walkers: %s" % nwalkers, color="highlightedblue")
 
     # Get the initial parameters
-    print "Generating initial parameters"
+    print("Generating initial parameters")
     p0 = initial_parameters(galaxy, upper_bound, lower_bound, nwalkers)
 
     # Create the sampler
@@ -126,9 +126,8 @@ def load_sampler(filename):
     """Load a sampler from disk"""
     # Load the chain
     say("Resuming chain", "cyan")
-    a = gzip.open(filename, 'rb').read()
-    sampler = cPickle.loads(a)
-    del a
+    with gzip.open(filename, 'rb') as f:
+        sampler = pickle.load(f)
 
     # Load the previous parameters
     e0 = sampler.chain[:, -1, :]
@@ -147,21 +146,20 @@ def save_sampler(galaxy, sampler):
     filename = 'results/%s-sampler2.pkl.gz' % galaxy.name
 
     # Save the pickle
-    print "> Saving sampler"
-    output = gzip.open(filename, 'wb')
-    cPickle.dump(sampler, output)
-    output.close()
-        
+    print("> Saving sampler")
+    with gzip.open(filename, 'wb') as output:
+        pickle.dump(sampler, output)
+
     # Check the pickle
-    print "> Testing validity of saved sampler"
+    print("> Testing validity of saved sampler")
     sampler2, lnprob0, e0 = load_sampler(filename)
     assert sampler.lnprobability.shape == sampler2.lnprobability.shape
     assert (sampler.lnprobability == sampler2.lnprobability).all()
     assert sampler.chain.shape == sampler2.chain.shape
     assert (sampler.chain == sampler2.chain).all()
     del sampler2
-    
-    print "> Sampler approved"
+
+    print("> Sampler approved")
     try:
         rename(filename, "results/%s-sampler.pkl.gz" % galaxy.name)
     except OSError:
@@ -174,10 +172,10 @@ def save_sampler(galaxy, sampler):
 def save_chain_and_results(galaxy, sampler):
     """Save the chain, results"""
 
-    print "> Saving chain"
+    print("> Saving chain")
     numpy.save("results/%s-chain.npy" % galaxy.name, sampler.chain)
 
-    print "> Saving result values"
+    print("> Saving result values")
     numpy.save("results/%s-results.npy" % galaxy.name, sampler.lnprobability)
 
     return

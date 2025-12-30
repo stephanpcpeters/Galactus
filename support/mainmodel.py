@@ -1,17 +1,17 @@
 """The main physical model generation library"""
 
 # Personal libraries
-from integrator import integrate
-from mymath import sech, hanning
-from io import say
-from beam import smooth_cube
-import functions
-from noise import add_noise
-    
+from .integrator import integrate
+from .mymath import sech, hanning
+from .io import say
+from .beam import smooth_cube
+from . import functions
+from .noise import add_noise
+
 # General imports
 import time
 from scipy.interpolate import interp1d
-from numpy import float128, float64, array, mgrid, pi, sin, cos, sqrt, meshgrid, \
+from numpy import float64, array, mgrid, pi, sin, cos, sqrt, meshgrid, \
                   arctan2, nan, isnan, ones, amax, exp,  zeros, log, ceil, empty, arange, linspace
 from numpy.random import normal
 from numpy import sum as sum2
@@ -19,12 +19,14 @@ from numpy import abs as abs2
 
 # See if we can work float128 or have to stick to float64
 try:
+    from numpy import float128
     bestfloat = float128(1)
     bestfloat = float128
-except NameError:
-    print "Error, your system does not seem to support float128"
-    print "I'm really sorry, but your gonna want to buy a new pc"
-    raise SystemExit
+except (ImportError, AttributeError):
+    from numpy import float64 as float128
+    bestfloat = float64
+    import warnings
+    warnings.warn("float128 not available, using float64")
 
 def get_maxr(galaxy):
     """Find the maximum radius within the central plane"""
@@ -49,12 +51,12 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
     """Generate the initial coordinate system x,y,z"""
 
     if verbose:
-        print ""
+        print("")
         say("Establishing initial coordinate system",color="cyan")
-        print "> Creating grid (accuracy of %.0f, supersampling of %.0f)" % (galaxy.accuracy, galaxy.supersampling)
-        print "> Resolution: %.f x %.f x %.f pc" % (galaxy.parsec_per_pixel/galaxy.supersampling,\
-                                                      galaxy.parsec_per_pixel/galaxy.supersampling,\
-                                                      galaxy.parsec_per_pixel/galaxy.accuracy)
+        print("> Creating grid (accuracy of %.0f, supersampling of %.0f)" % (galaxy.accuracy, galaxy.supersampling))
+        print("> Resolution: %.f x %.f x %.f pc" % (galaxy.parsec_per_pixel/galaxy.supersampling,
+                                                      galaxy.parsec_per_pixel/galaxy.supersampling,
+                                                      galaxy.parsec_per_pixel/galaxy.accuracy))
    
                              
     # Very confusing new scheme to generate coordinates. This makes sure that regardless of the supersampling / accuracy, the data
@@ -85,7 +87,7 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
     # Supersampling
     if galaxy.supersampling == 2:
         if verbose:
-            print "> Super-sampling grid scattering"
+            print("> Super-sampling grid scattering")
         x[::2,::2,:]   += 1./8
         x[::2,1::2,:]  -= 1./8
         x[1::2,::2,:]  -= 1./8
@@ -97,13 +99,13 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
 
     # Apply a mask to the data
     if applymask:
-        print "> Applying mask"
+        print("> Applying mask")
         x, y, z = apply_mask(x, y, z, galaxy)
         
 
     # Apply the position angle to the data
     if verbose:
-        print "> Position angle"
+        print("> Position angle")
     PA        = functions.PA(galaxy, sqrt(x**2 + y**2)) * pi / 180 + pi
     xn        = x * cos(PA) - y * sin(PA)
     yn        = x * sin(PA) + y * cos(PA)
@@ -112,7 +114,7 @@ def carthesian_coordinates(galaxy, verbose = True, applymask=True, padding = 0):
 
     # And the inclination
     if verbose:
-        print "> Applying the inclination"
+        print("> Applying the inclination")
     i        = functions.inclination(galaxy, sqrt(x**2 + y**2)) * pi / 180
     xn       = x * cos(i) + z * sin(i)
     yn       = y
@@ -125,7 +127,7 @@ def apply_mask(x, y, z, galaxy, verbose=True):
     
     if not galaxy.mask_ZYX is None:
         if verbose:
-            print "> Selecting subgrid"
+            print("> Selecting subgrid")
 
         shape   = x.shape
         mask = galaxy.mask_ZYX == 1
@@ -139,11 +141,11 @@ def cylindrical_coordinates(x, y, verbose = True):
     """Generate the cylindrical coordinate system"""
 
     if verbose:
-        print "> Establishing radial coordinates"
+        print("> Establishing radial coordinates")
     r  = sqrt(x**2 + y**2)
 
     if verbose:
-        print "> Establishing angular coordinates"
+        print("> Establishing angular coordinates")
     theta = arctan2(1.*y,x)
 
     return r, theta
@@ -154,19 +156,19 @@ def get_v( galaxy, r, theta, z, i, verbose = True):
     """Calculate the observed velocity"""
 
     if verbose:
-        print "> Rotation curve"
+        print("> Rotation curve")
     v_rot = functions.rotationcurve(galaxy, r)
 
     if verbose:
-        print "> Halo lag"
+        print("> Halo lag")
         v_rot = functions.halolag(galaxy, v_rot, z)
 
     if verbose:
-        print "> Carthesian velocities"
+        print("> Carthesian velocities")
     v_x = v_rot * sin(theta)
 
     if verbose:
-        print "> Observed velocities"
+        print("> Observed velocities")
     v_obs = v_x * sin(i) + galaxy.v_sys
 
     v_obs[isnan(v_obs)] = 0
@@ -176,7 +178,7 @@ def get_sigma(galaxy, r, theta, i, verbose = True):
     """Calculate the observed velocity dispersion. This includes instrument smearing"""
 
     if verbose:
-        print "> Velocity dispersions"
+        print("> Velocity dispersions")
 
     sigma_scalar = functions.velocitydispersion(galaxy, r)
 
@@ -185,7 +187,7 @@ def get_sigma(galaxy, r, theta, i, verbose = True):
     sigma_theta  = sigma_scalar * galaxy.dispersiontensor[2] 
 
     if verbose:
-        print "> Projecting velocity dispersions"
+        print("> Projecting velocity dispersions")
 
     sigma_theta_obs = sigma_theta * sin(theta) * sin(i)
     sigma_z_obs     = sigma_z     * cos(i) 
@@ -193,7 +195,7 @@ def get_sigma(galaxy, r, theta, i, verbose = True):
 
 
     if verbose:
-        print "> Combining velocity dispersions"
+        print("> Combining velocity dispersions")
 
 
     sigma_instrument = galaxy.v_cube_delta / (2. * sqrt(2. * log(2.)))
@@ -202,9 +204,9 @@ def get_sigma(galaxy, r, theta, i, verbose = True):
 
 def get_thickness(galaxy, r, verbose=True):
     """Get the thickness of the galaxy"""
-    
+
     if verbose:
-        print "> Flaring"
+        print("> Flaring")
     z0 = functions.flaring(galaxy, r)
     z0[z0==0] = nan # was 1e60
     z0[isnan(z0)] = 1e60
@@ -221,28 +223,28 @@ def get_density(galaxy, r, z, z0, verbose = True):
                      3.0856776e+21 * galaxy.cell
 
     if verbose:
-        print "> Surface density"
+        print("> Surface density")
     surface_density = functions.surfacedensity(galaxy, r)
 
 
     if verbose:
-        print "> Central densities"
+        print("> Central densities")
     central_density = surface_density / (sqrt(2*pi * z0**2)) / cm_per_pixel
     del surface_density, cm_per_pixel
 
     if verbose:
-        print "> Local densities"
+        print("> Local densities")
     density = central_density * exp(-z**2 / z0**2 / 2.)                     # cm^-3
     if verbose:
-        print "  Maximum of %.2f atoms per cm^-3\n" % amax(density)
+        print("  Maximum of %.2f atoms per cm^-3\n" % amax(density))
     
     return density
     
 def get_warp(galaxy, r, theta, z, verbose=True):
     """Apply the warping model to the galaxy"""
-    
+
     if verbose:
-        print "> Applying warp model"
+        print("> Applying warp model")
 
     z += functions.warp(galaxy, r, theta)
 
@@ -269,7 +271,7 @@ def model(galaxy, factor=1.0):
     z = get_warp(galaxy, r, theta, z)
 
     # Get the velocity
-    print ""
+    print("")
     say("Applying physical models", color="cyan")
     v_obs = get_v( galaxy, r, theta, z, i)
 
@@ -283,7 +285,7 @@ def model(galaxy, factor=1.0):
    
     # Get the density
     density = get_density(galaxy, r, z, z0)
-    print "cm per pixel %.4g" % cm_per_pixel
+    print("cm per pixel %.4g" % cm_per_pixel)
     del r, z0, z
     
 
@@ -314,7 +316,7 @@ def model(galaxy, factor=1.0):
     
     # Deal with the factor
     if factor != 1.0:
-        print "> Multiplying density by %.2f\n" % factor
+        print("> Multiplying density by %.2f\n" % factor)
         density *= factor
     del factor
 
@@ -342,7 +344,7 @@ def model(galaxy, factor=1.0):
     smoothtemperatures = []
     if not galaxy.beam is None:
         for beamsize in galaxy.beam:
-            print "> Smoothing cube with %2.1f arcsec beam" % beamsize
+            print("> Smoothing cube with %2.1f arcsec beam" % beamsize)
             smoothtemperatures.append(smooth_cube(T.copy(), galaxy, beamsize, plot=True))
             del beamsize
     else:
@@ -363,7 +365,7 @@ def model(galaxy, factor=1.0):
     if not galaxy.noise is None and not galaxy.dofit:
         say("\nRandom noise", "cyan")
         for i in range(len(smoothtemperatures)):
-            print "> Generating noise at %.1f Kelvin" % galaxy.noise[i]
+            print("> Generating noise at %.1f Kelvin" % galaxy.noise[i])
             smoothtemperatures[i] = add_noise(smoothtemperatures[i].copy(), galaxy.beam[i], galaxy.noise[i], galaxy)
             
 
@@ -371,10 +373,10 @@ def model(galaxy, factor=1.0):
     a = sum2(atoms) * galaxy.v_cube_delta
     conversion = 8.41729E-58
     say("\nResults", color="cyan")
-    print "> Total runtime", (time.time() - starttime),"seconds\n"
-    print "  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy, \
-                                                         sum2(density)/galaxy.accuracy*cm_per_pixel**3*conversion)
-    print "  Output: %s atoms and %e solar masses" % (a,(a)*conversion)
+    print("> Total runtime", (time.time() - starttime),"seconds\n")
+    print("  Input: %s atoms and %e solar masses" % (sum2(density)*cm_per_pixel**3/galaxy.accuracy,
+                                                         sum2(density)/galaxy.accuracy*cm_per_pixel**3*conversion))
+    print("  Output: %s atoms and %e solar masses" % (a,(a)*conversion))
 
     
 

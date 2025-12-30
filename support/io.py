@@ -4,41 +4,41 @@ import pylab
 from numpy import *
 
 def say(text, color="gray"):
-    
+
     if color == "gray" or color == "grey":
-        print '\033[1;30m%s\033[1;m' % text
+        print('\033[1;30m%s\033[1;m' % text)
     elif color == "red":
-        print '\033[1;31m%s\033[1;m' % text
+        print('\033[1;31m%s\033[1;m' % text)
     elif color == "green":
-        print '\033[1;32m%s\033[1;m' % text
+        print('\033[1;32m%s\033[1;m' % text)
     elif color == "yellow":
-        print '\033[1;33m%s\033[1;m' % text
+        print('\033[1;33m%s\033[1;m' % text)
     elif color == "blue":
-        print '\033[1;34m%s\033[1;m' % text
+        print('\033[1;34m%s\033[1;m' % text)
     elif color == "magenta":
-        print '\033[1;35m%s\033[1;m' % text
+        print('\033[1;35m%s\033[1;m' % text)
     elif color == "cyan":
-        print '\033[1;36m%s\033[1;m' % text
+        print('\033[1;36m%s\033[1;m' % text)
     elif color == "white":
-        print '\033[1;37m%s\033[1;m' % text
+        print('\033[1;37m%s\033[1;m' % text)
     elif color == "crimson":
-        print '\033[1;38m%s\033[1;m' % text
+        print('\033[1;38m%s\033[1;m' % text)
     elif color == "highlightedred":
-        print '\033[1;41m%s\033[1;m' % text
+        print('\033[1;41m%s\033[1;m' % text)
     elif color == "highlightedgreen":
-        print '\033[1;42m%s\033[1;m' % text
+        print('\033[1;42m%s\033[1;m' % text)
     elif color == "highlightedbrown":
-        print '\033[1;43m%s\033[1;m' % text
+        print('\033[1;43m%s\033[1;m' % text)
     elif color == "highlightedblue":
-        print '\033[1;44m%s\033[1;m' % text
+        print('\033[1;44m%s\033[1;m' % text)
     elif color == "highlightedmagenta":
-        print '\033[1;45m%s\033[1;m' % text
+        print('\033[1;45m%s\033[1;m' % text)
     elif color == "highlightedcyan":
-        print '\033[1;46m%s\033[1;m' % text
+        print('\033[1;46m%s\033[1;m' % text)
     elif color == "highlightedgray" or color == "highlightedgrey":
-        print '\033[1;47m%s\033[1;m' % text
+        print('\033[1;47m%s\033[1;m' % text)
     elif color == "highlightedcrimson":
-        print '\033[1;48m%s\033[1;m' % text
+        print('\033[1;48m%s\033[1;m' % text)
     else:
         say("Unrecognised color: %s" % color, color="highlightedcrimson")
         raise

@@ -7,18 +7,25 @@ from scipy.special import ellipe as E
 from copy import deepcopy
 from scipy.special import ellipk as K
 from numpy.random import normal
-from support import functions
-from support.parameters import Galaxy
+from . import functions
+from .parameters import Galaxy
 from os.path import exists
 from scipy.interpolate import interp1d
-from numpy import arange, array, zeros, sqrt, linspace, pi, exp, inf, float128, arctan, arccos, complex, mgrid, log, log10
+from numpy import arange, array, zeros, sqrt, linspace, pi, exp, inf, arctan, arccos, mgrid, log, log10
+try:
+    from numpy import float128
+except (ImportError, AttributeError):
+    from numpy import float64 as float128
+    import warnings
+    warnings.warn("float128 not available, using float64")
 #import ConfigParser
 #import pylab
-import cPickle, gzip
+import pickle
+import gzip
 import pylab
 from scipy.special import jn
 from os.path import exists
-from support import iniparse
+from . import iniparse
 
 # Constants
 G = 6.67384E-11 # N m^2 / kg^2
@@ -68,21 +75,21 @@ class HaloGrid:
         return
 
     def save(self):
-        print "\nSaving halo models"
-        output = gzip.open(self.filename, 'wb')
-        cPickle.dump(self, output, -1)
-        output.close()
+        print("\nSaving halo models")
+        with gzip.open(self.filename, 'wb') as output:
+            pickle.dump(self, output, -1)
         return
 
     def load(self):
-        print "\nLoading previous halo models"
-        a = cPickle.loads(gzip.open(self.filename, 'rb').read())
+        print("\nLoading previous halo models")
+        with gzip.open(self.filename, 'rb') as f:
+            a = pickle.load(f)
         return a
 
     def generate_v(self):
         """Calculate the velocities for the grid"""
 
-        print "\nGenerating velocity lookup map"
+        print("\nGenerating velocity lookup map")
         def maptest(scalelength, density, q):
             rotation = Halo(density, scalelength, q).get_vhalo(self.r.copy())
             return abs(rotation)
@@ -94,7 +101,7 @@ class HaloGrid:
 
     def generate_F(self):
         """Calculate the forces for the grid"""
-        print "\nGenerating forces lookup map"
+        print("\nGenerating forces lookup map")
         def maptest(scalelength, density, q):
             forces = abs(Halo(density, scalelength, q).get_dKdz(self.r.copy(), self.height))
             return abs(forces)
@@ -116,7 +123,7 @@ class Halo:
 
         self.density = density          # [solar masses / parsec^3]
         self.scalelength = scalelength  # [parsec]
-        self.q = complex(q)             # [dimensionless]
+        self.q = complex(q)  # [dimensionless]
 
 
         return
