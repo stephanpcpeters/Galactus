@@ -2,6 +2,9 @@
 
 """Plot the Bayesian analysis results"""
 
+import matplotlib
+matplotlib.use('Agg')
+
 from support.parameters import Galaxy
 from sys import argv
 from numpy import load, std, mean, histogram2d, percentile, arange, array, median

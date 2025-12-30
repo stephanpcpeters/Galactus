@@ -2,6 +2,9 @@
 
 """Main program for the data analysis"""
 
+import matplotlib
+matplotlib.use('Agg')
+
 from support.parameters import Galaxy
 from sys import argv
 from support import spline
