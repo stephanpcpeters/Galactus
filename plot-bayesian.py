@@ -78,7 +78,7 @@ def plot_velocitydispersion(galaxy, chain, result):
     kpc    = 1000 * galaxy.distance * 4.8481368111E-6 * 3.0856776e+21 * galaxy.cell * 3.24077649E-22
 
     # Get the range
-    print names
+    print(names)
     a, b = findrange(names, "sigma")
 
     # Make sure we found all the required parameters
@@ -221,7 +221,7 @@ def plot_surfacedensity(galaxy, chain, result):
 
 # Usage info
 if not len(argv) in [2,3]:
-    print "Usage: %s galaxyname [position]" % argv[0]
+    print("Usage: %s galaxyname [position]" % argv[0])
     raise SystemExit
 if len(argv) == 3:
     position = int(argv[2])
@@ -230,7 +230,7 @@ else:
 
 # Load the galaxy parameters
 galaxyname = argv[1]
-print "Loading data for galaxy %s" % galaxyname
+print("Loading data for galaxy %s" % galaxyname)
 filename = "results/%s.ini" % galaxyname
 galaxy = Galaxy()
 galaxy.parse_ini(filename)
@@ -249,10 +249,10 @@ galaxy.v_sys_free = True
 
 # Plot the Bayesian data and ask what part you want to use
 if position is None:
-    print "\nThe next plot shows the full chain of the data. If you want to use a subset, remember from where you want to use. Otherwise give value 0."
+    print("\nThe next plot shows the full chain of the data. If you want to use a subset, remember from where you want to use. Otherwise give value 0.")
     pylab.plot(result)
     pylab.show()
-    position = input("Position?> ")
+    position = int(input("Position?> "))
 
 
 chain = array(list(chain[position:]) )
@@ -260,19 +260,19 @@ result = array(list(result[position:]) )
 
 # Plot the rotation curve
 if galaxy.rotationcurve_function == 4:
-    print "\nPlotting rotation curve"
+    print("\nPlotting rotation curve")
     plot_rotationcurve(galaxy, chain, result)
 
 if galaxy.surfacedensity_function == 4:
-    print "\nPlotting surface density"
+    print("\nPlotting surface density")
     plot_surfacedensity(galaxy, chain, result)
 
 if galaxy.surfacedensity_function == 4:
-    print "\nPlotting velocity dispersion"
+    print("\nPlotting velocity dispersion")
     plot_velocitydispersion(galaxy, chain, result)
 
 if galaxy.flaring_function == 4:
-    print "\nPlotting flaring"
+    print("\nPlotting flaring")
     plot_flaring(galaxy, chain, result)
 
 pylab.show()

@@ -26,8 +26,8 @@ if len(argv) == 2:
     parametersfile = argv[1]
 elif len(argv) == 1:
     # otherwise go for the default
-    print "Please specify a .ini file to start with"
-    print "Usage: %s galaxies/file.ini" % argv[0]
+    print("Please specify a .ini file to start with")
+    print("Usage: %s galaxies/file.ini" % argv[0])
 else:
     parametersfile = argv[-1]
     options = argv[1:-1]
@@ -48,9 +48,9 @@ del parametersfile
 # Check if we need to fit data. Do so if required
 name = galaxy.name
 if galaxy.requires_fitting() and do_fit:   
-    #print "Going to Bayesian MCMC"
+    #print("Going to Bayesian MCMC")
     #support.bayesian.perform_bayesian(galaxy)
-    print "Regular fit"
+    print("Regular fit")
     #perform_fitting(galaxy)
 
 
