@@ -1,0 +1,22 @@
+# Ignore build artifacts
+support/src/build/
+*.so
+*.pyc
+*.pyo
+__pycache__/
+
+# Ignore results (will be mounted as volume)
+results/*
+
+# Ignore git
+.git/
+.gitignore
+
+# Ignore Docker files themselves
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Ignore large data files initially (will be mounted)
+*.fits
+*.FITS

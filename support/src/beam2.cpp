@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <iostream>
 #include <boost/python.hpp>
-#include <boost/python/numeric.hpp>
 #include <boost/cstdint.hpp>
 #include <boost/python/suite/indexing/vector_indexing_suite.hpp>
 #include <pyublas/numpy.hpp>

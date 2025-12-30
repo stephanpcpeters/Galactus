@@ -1,31 +1,41 @@
 cmake_minimum_required(VERSION 2.8)
 project(integrator2)
 
-set(SOURCE1 integrator2.cpp )
+set(SOURCE1 integrator2.cpp)
 add_library(integrator2 SHARED ${SOURCE1})
 
-set(SOURCE2 beam2.cpp )
+set(SOURCE2 beam2.cpp)
 add_library(beam2 SHARED ${SOURCE2})
 
-find_package(PythonLibs)
+find_package(PythonLibs 2.7 REQUIRED)
+find_package(Boost COMPONENTS python REQUIRED)
 
-include_directories(${PYTHON_INCLUDE_PATH})
-include_directories(/usr/lib64/python2.6/site-packages/numpy/core/include)
-include_directories(/usr/lib64/python2.6/site-packages/numpy/numarray/include)
-include_directories(/usr/local/lib/python2.7/dist-packages/PyUblas-2011.1-py2.7-linux-x86_64.egg/include)
-include_directories(/net/dawson/data/users/stephan/local/lib64/python2.6/site-packages/PyUblas-2011.1-py2.6-linux-x86_64.egg/include)
-include_directories(/Users/users/stephan/local/include/boost)
-include_directories(/Users/users/stephan/local/python2.6/numpy)
-include_directories(/Users/users/stephan/local/python2.6/Numeric)
-include_directories(/Users/users/stephan/local/include)
+# Find numpy include directory
+execute_process(
+    COMMAND python -c "import numpy; print(numpy.get_include())"
+    OUTPUT_VARIABLE NUMPY_INCLUDE_DIR
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
 
-link_directories(/Users/users/stephan/local/lib)
-link_directories(/Users/users/stephan/local/lib64)
+# Find PyUblas include directory
+execute_process(
+    COMMAND python -c "import pyublas; import os; print(os.path.join(os.path.dirname(pyublas.__file__), 'include'))"
+    OUTPUT_VARIABLE PYUBLAS_INCLUDE_DIR
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
 
-target_link_libraries(integrator2 boost_python m)
+include_directories(${PYTHON_INCLUDE_DIRS})
+include_directories(${NUMPY_INCLUDE_DIR})
+include_directories(${PYUBLAS_INCLUDE_DIR})
+include_directories(${Boost_INCLUDE_DIRS})
+
+target_link_libraries(integrator2 ${Boost_LIBRARIES} ${PYTHON_LIBRARIES} m)
 set_target_properties(integrator2 PROPERTIES PREFIX "")
 set_target_properties(integrator2 PROPERTIES LIBRARY_OUTPUT_DIRECTORY ../..)
-target_link_libraries(beam2 boost_python m)
+
+target_link_libraries(beam2 ${Boost_LIBRARIES} ${PYTHON_LIBRARIES} m)
 set_target_properties(beam2 PROPERTIES PREFIX "")
 set_target_properties(beam2 PROPERTIES LIBRARY_OUTPUT_DIRECTORY ../..)
-set(CMAKE_CXX_FLAGS "-fopenmp -m128bit-long-double")
+
+# OpenMP flags (remove problematic -m128bit-long-double flag)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fopenmp")
