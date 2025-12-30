@@ -1,10 +1,10 @@
 """Contains the function that can output the data"""
 
 import pylab
-import pyfits
-from mainmodel import get_maxr
-import functions
-import boundaries
+from astropy.io import fits as pyfits
+from .mainmodel import get_maxr
+from . import functions
+from . import boundaries
 from numpy import *
 from os.path import exists
 from os import system
@@ -621,7 +621,7 @@ def save_atoms(atoms,galaxy,datatype="visible"):
 
     # And write to disk
     filename = "results/%s-%s.fits" % (galaxy.name, datatype)
-    hdu.writeto(filename,clobber=True)
+    hdu.writeto(filename, overwrite=True)
     return
 
 
@@ -643,60 +643,60 @@ def save_temperatures(intensities,galaxy):
     # Work with the header for a moment
     a = hdu.header
 
-    # Some beam properties. Note sure if these are 
-    a.update("BSCALE",1.00000000000E+00,"")
-    a.update("BZERO",0.00000000000E+00,"")                                     
-    a.update("BUNIT","JY/BEAM ","")
-    a.update("BTYPE","intensity","")
+    # Some beam properties. Note sure if these are
+    a["BSCALE"] = 1.00000000000E+00
+    a["BZERO"] = 0.00000000000E+00
+    a["BUNIT"] = "JY/BEAM "
+    a["BTYPE"] = "intensity"
     # RA
-    a.update("CRPIX1",5.52000000000E+02,"")
-    a.update("CDELT1",galaxy.cell/3600.,"")
-    a.update("CRVAL1",2.28558333360E+02,"")
-    a.update("CTYPE1",'RA---NCP',"")
+    a["CRPIX1"] = 5.52000000000E+02
+    a["CDELT1"] = galaxy.cell/3600.
+    a["CRVAL1"] = 2.28558333360E+02
+    a["CTYPE1"] = 'RA---NCP'
 
     # DEC, since I'm just running simulations these are completely
     # irrelevant to me
-    a.update("CRPIX2",5.78000000000E+02,"")
-    a.update("CDELT2",galaxy.cell/3600.,"")
-    a.update("CRVAL2",-4.68124999949E+01,"")
-    a.update("CTYPE2",'DEC--NCP',"")
+    a["CRPIX2"] = 5.78000000000E+02
+    a["CDELT2"] = galaxy.cell/3600.
+    a["CRVAL2"] = -4.68124999949E+01
+    a["CTYPE2"] = 'DEC--NCP'
 
     # Velocity axis. Note that this should be in meters!
-    a.update("CRPIX3",1,"")
-    a.update("CDELT3",galaxy.v_cube_delta*1000,"meters/second") # delta velocity
-    a.update("CRVAL3",galaxy.v_cube_min*1000,"meters/second")   # minimum velocity
-    a.update("CTYPE3",'VELO-HEL',"")
-    a.update("VOBS",galaxy.v_cube_min*1000,"meters/second")   # minimum velocity
-    
+    a["CRPIX3"] = 1
+    a["CDELT3"] = (galaxy.v_cube_delta*1000, "meters/second")  # delta velocity
+    a["CRVAL3"] = (galaxy.v_cube_min*1000, "meters/second")    # minimum velocity
+    a["CTYPE3"] = 'VELO-HEL'
+    a["VOBS"] = (galaxy.v_cube_min*1000, "meters/second")      # minimum velocity
+
     # The rest frequency! You'll want something else I guess
-    a.update("RESTFREQ",1.42040571183E+09,"MHz")
-    a.update("CELLSCAL", "1/F")
+    a["RESTFREQ"] = (1.42040571183E+09, "MHz")
+    a["CELLSCAL"] = "1/F"
     # Objectname
-    a.update("OBJECT",galaxy.name,"")
+    a["OBJECT"] = galaxy.name
 
     # This could be the beam shape
     if galaxy.beam != False:
-        a.update("BMAJ",galaxy.beam,"")
-        a.update("BMIN",  galaxy.beam,"")
-        a.update("BPA",0,"")
+        a["BMAJ"] = galaxy.beam
+        a["BMIN"] = galaxy.beam
+        a["BPA"] = 0
     else:
-        a.update("BMAJ", 1.0/3600,"")
-        a.update("BMIN", 1.0/3600,"")
-        a.update("BPA",0,"")
-        
+        a["BMAJ"] = 1.0/3600
+        a["BMIN"] = 1.0/3600
+        a["BPA"] = 0
+
 
     # J2000 coordinates
-    a.update("EPOCH",2000,"")
+    a["EPOCH"] = 2000
 
     # And write to disk
     filename = "results/%s-temperatures.fits" % galaxy.name
-    hdu.writeto(filename,clobber=True)
+    hdu.writeto(filename, overwrite=True)
 
     return
 
 def save_intensities(intensities,galaxy):
     """Take a radio cube VYX and save it to disk"""
-     
+
     # Mask if there is an image as template
     #if galaxy.image:
     #    try:
@@ -712,47 +712,47 @@ def save_intensities(intensities,galaxy):
 
     # Create a HDU for the FITS file
     hdu = pyfits.PrimaryHDU(array(intensities,dtype=float64))
-    
+
     # Work with the header for a moment
     a = hdu.header
 
     # RA
-    a.update("CRPIX1",5.52000000000E+02,"")
-    a.update("CDELT1",galaxy.cell/3600.,"")
-    a.update("CRVAL1",2.28558333360E+02,"")
-    a.update("CTYPE1",'RA---NCP',"")
+    a["CRPIX1"] = 5.52000000000E+02
+    a["CDELT1"] = galaxy.cell/3600.
+    a["CRVAL1"] = 2.28558333360E+02
+    a["CTYPE1"] = 'RA---NCP'
 
     # DEC, since I'm just running simulations these are completely
     # irrelevant to me
-    a.update("CRPIX2",5.78000000000E+02,"")
-    a.update("CDELT2",galaxy.cell/3600.,"")
-    a.update("CRVAL2",-4.68124999949E+01,"")
-    a.update("CTYPE2",'DEC--NCP',"")
+    a["CRPIX2"] = 5.78000000000E+02
+    a["CDELT2"] = galaxy.cell/3600.
+    a["CRVAL2"] = -4.68124999949E+01
+    a["CTYPE2"] = 'DEC--NCP'
 
     # Velocity axis. Note that this should be in meters!
-    a.update("CRPIX3",1,"")
-    a.update("CDELT3",galaxy.v_cube_delta*1000,"meters/second") # delta velocity
-    a.update("CRVAL3",galaxy.v_cube_min*1000,"meters/second")   # minimum velocity
-    a.update("CTYPE3",'VELO-HEL',"")
-    a.update("VOBS",galaxy.v_cube_min*1000,"meters/second")   # minimum velocity
-    
+    a["CRPIX3"] = 1
+    a["CDELT3"] = (galaxy.v_cube_delta*1000, "meters/second")  # delta velocity
+    a["CRVAL3"] = (galaxy.v_cube_min*1000, "meters/second")    # minimum velocity
+    a["CTYPE3"] = 'VELO-HEL'
+    a["VOBS"] = (galaxy.v_cube_min*1000, "meters/second")      # minimum velocity
+
     # The rest frequency! You'll want something else I guess
-    a.update("RESTFREQ",1.42040571183E+09,"MHz")
-    a.update("CELLSCAL", "1/F")
+    a["RESTFREQ"] = (1.42040571183E+09, "MHz")
+    a["CELLSCAL"] = "1/F"
 
     # This could be the beam shape
     if galaxy.beam != False:
-        a.update("BMAJ",galaxy.beam[0]/3600.,"")
-        a.update("BMIN",galaxy.beam[0]/3600.,"")
-        a.update("BPA",0,"")
+        a["BMAJ"] = galaxy.beam[0]/3600.
+        a["BMIN"] = galaxy.beam[0]/3600.
+        a["BPA"] = 0
     else:
-        a.update("BMAJ", -1,"")
-        a.update("BMIN", -1,"")
-        a.update("BPA",0,"")
-        
+        a["BMAJ"] = -1
+        a["BMIN"] = -1
+        a["BPA"] = 0
+
 
     # J2000 coordinates
-    a.update("EPOCH",2000,"")
+    a["EPOCH"] = 2000
 
 
     # If there is a reference image, match exactly to that
@@ -763,23 +763,23 @@ def save_intensities(intensities,galaxy):
         pass
 
     # Objectname
-    a.update("OBJECT",galaxy.name,"")
+    a["OBJECT"] = galaxy.name
 
-    # Some beam properties. Note sure if these are 
-    a.update("BSCALE",1.00000000000E+00,"")
-    a.update("BZERO",0.00000000000E+00,"")                                     
-    a.update("BUNIT","K ","")
-    a.update("BTYPE","intensity","")
+    # Some beam properties. Note sure if these are
+    a["BSCALE"] = 1.00000000000E+00
+    a["BZERO"] = 0.00000000000E+00
+    a["BUNIT"] = "K "
+    a["BTYPE"] = "intensity"
 
     # And write to disk
     filename = "results/%s-intensities.fits" % galaxy.name
-    hdu.writeto(filename, clobber=True)
+    hdu.writeto(filename, overwrite=True)
 
     return
 
 def save_opacity(tau,galaxy):
     """Take a radio cube VYX and save it to disk"""
-     
+
     # Mask if there is an image as template
     if galaxy.image:
         try:
@@ -791,52 +791,52 @@ def save_opacity(tau,galaxy):
 
     # Create a HDU for the FITS file
     hdu = pyfits.PrimaryHDU(array(tau,dtype=float64))
-    
+
     # Work with the header for a moment
     a = hdu.header
 
-    # Some beam properties. Note sure if these are 
-    a.update("BSCALE",1.00000000000E+00,"")
-    a.update("BZERO",0.00000000000E+00,"")                                     
-    a.update("BUNIT","tau","")
-    a.update("BTYPE","opacity","")
+    # Some beam properties. Note sure if these are
+    a["BSCALE"] = 1.00000000000E+00
+    a["BZERO"] = 0.00000000000E+00
+    a["BUNIT"] = "tau"
+    a["BTYPE"] = "opacity"
     # RA
-    a.update("CRPIX1",5.52000000000E+02,"")
-    a.update("CDELT1",galaxy.cell,"")
-    a.update("CRVAL1",2.28558333360E+02,"")
-    a.update("CTYPE1",'RA---NCP',"")
+    a["CRPIX1"] = 5.52000000000E+02
+    a["CDELT1"] = galaxy.cell
+    a["CRVAL1"] = 2.28558333360E+02
+    a["CTYPE1"] = 'RA---NCP'
 
     # DEC, since I'm just running simulations these are completely
     # irrelevant to me
-    a.update("CRPIX2",5.78000000000E+02,"")
-    a.update("CDELT2",galaxy.cell,"")
-    a.update("CRVAL2",-4.68124999949E+01,"")
-    a.update("CTYPE2",'DEC--NCP',"")
+    a["CRPIX2"] = 5.78000000000E+02
+    a["CDELT2"] = galaxy.cell
+    a["CRVAL2"] = -4.68124999949E+01
+    a["CTYPE2"] = 'DEC--NCP'
 
     # Velocity axis. Note that this should be in meters!
-    a.update("CRPIX3",1,"")
-    a.update("CDELT3",galaxy.v_cube_delta*1000,"meters/second") # delta velocity
-    a.update("CRVAL3",galaxy.v_cube_min*1000,"meters/second")   # minimum velocity
-    a.update("CTYPE3",'VELO-HEL',"")
+    a["CRPIX3"] = 1
+    a["CDELT3"] = (galaxy.v_cube_delta*1000, "meters/second")  # delta velocity
+    a["CRVAL3"] = (galaxy.v_cube_min*1000, "meters/second")    # minimum velocity
+    a["CTYPE3"] = 'VELO-HEL'
 
     # The rest frequency! You'll want something else I guess
-    a.update("RESTFREQ",1.42040571183E+09,"MHz")
+    a["RESTFREQ"] = (1.42040571183E+09, "MHz")
 
     # Objectname
-    a.update("OBJECT",galaxy.name,"")
+    a["OBJECT"] = galaxy.name
 
     # This could be the beam shape
     if galaxy.beam != False:
-        a.update("BMAJ","%s" % galaxy.beam,"")
-        a.update("BMIN","%s" % galaxy.beam,"")
-        a.update("BPA","0","")
+        a["BMAJ"] = "%s" % galaxy.beam
+        a["BMIN"] = "%s" % galaxy.beam
+        a["BPA"] = "0"
 
     # J2000 coordinates
-    a.update("EPOCH",2000,"")
+    a["EPOCH"] = 2000
 
     # And write to disk
     filename = "results/%s-opacity.fits" % galaxy.name
 
-    hdu.writeto(filename,clobber=True)
+    hdu.writeto(filename, overwrite=True)
 
     return

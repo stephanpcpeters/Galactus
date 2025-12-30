@@ -1,7 +1,7 @@
 """Tools for converting the main functions into interpolated functions"""
 
-import functions
-from mainmodel import get_maxr
+from . import functions
+from .mainmodel import get_maxr
 from numpy import linspace, ceil
 
 
@@ -32,7 +32,7 @@ def all_to_spline(galaxy, N=None, scalar=1):
         galaxy = spline_surfacedensity(galaxy, maxr, N)
 
     else:
-        print "Error: Unclear what the status of the half / whole is"
+        print("Error: Unclear what the status of the half / whole is")
         raise
 
     return galaxy

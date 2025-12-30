@@ -1,21 +1,21 @@
 #!/usr/bin/python
 """Fitting routines"""
 
-from io import say
-from output import save_intensities, save_atoms, \
+from .io import say
+from .output import save_intensities, save_atoms, \
     plot_integratedprofile, plot_moment0, plot_moment1, plot_moment2,  \
     plot_interpolated, plot_errorprogression
 from scipy.optimize import *
-from spline import all_to_spline
+from .spline import all_to_spline
 from os import system
-import functions
+from . import functions
 import pylab
-from leastsqbounds import leastsqbound
-import boundaries
-import mainmodel
-import masks
+from .leastsqbounds import leastsqbound
+from . import boundaries
+from . import mainmodel
+from . import masks
 from numpy import sum as sum2
-from support.transforms import parameter_transformation
+from .transforms import parameter_transformation
 import numpy.random
 from numpy import log, isnan, arange, amax, float64, array, ones, sqrt, absolute
 
@@ -213,7 +213,7 @@ def determine_error(temperature, galaxy, PV_fit = False):
         assert galaxy.mask_fitting is None or galaxy.mask_fitting.shape == temperature[i].shape, "Fitting mask and model do not have the same shape!"
 
         if galaxy.mask_fitting is None:
-            print "> Error based on entire cube"
+            print("> Error based on entire cube")
             error = galaxy.referenceimage[i] - temperature[i]
             error = error.flatten()
 
@@ -221,7 +221,7 @@ def determine_error(temperature, galaxy, PV_fit = False):
             N = (galaxy.referenceimage[i] > (3*galaxy.noise[0])).sum()
 
         else:
-            print "> Error based on fitting mask"
+            print("> Error based on fitting mask")
             m = [galaxy.mask_fitting != 0.0]
             error = galaxy.referenceimage[i][m] - temperature[i][m]
 
@@ -240,7 +240,7 @@ def determine_error(temperature, galaxy, PV_fit = False):
         errorsum += list(sqrt(error)) # was **2
 
     if sum2(array(errorsum)) < galaxy.best_error:
-        print "IMPROVED!"
+        print("IMPROVED!")
         galaxy.best_error = sum2(array(errorsum)**2)
     galaxy.plotresults = True
 
@@ -286,7 +286,7 @@ def error_array(free_params, *args):
        Returns an array of the difference between the data and the model.
        Also runs a lot of the plotting rountines"""
 
-    print "\n--------------------------------------------------------"
+    print("\n--------------------------------------------------------")
     text = args[1]
     say("Now running in phase: %s" % text, "highlightedgreen")
 
@@ -306,9 +306,9 @@ def error_array(free_params, *args):
     # Get the regularization
     #norm = transformer.normalizedcost(galaxy.get_free_params(), Lambda)
     
-    # Calculate the error    
+    # Calculate the error
     error = determine_error(temperature, galaxy, PV_fit)
-    print "> Error:         %s" % sum2(error**2)
+    print("> Error:         %s" % sum2(error**2))
 
     # Plot the error progression
     galaxy = plot_errorprogression(sum2(error**2), galaxy, \
@@ -329,7 +329,7 @@ def error_array(free_params, *args):
     galaxy.plotresults = False
 
 
-    print "Error consists of %s parts" % len(error)    
+    print("Error consists of %s parts" % len(error))
 
     return error
 
@@ -361,10 +361,10 @@ def fit_phase_unconstrained(galaxy, PV_fit = False):
     l = array(lower_bound)
     for i, value in enumerate(a):
         if value > (u[i]):#  - 0.05 * (u[i] - l[i])):
-            print "Bad upper bound"
+            print("Bad upper bound")
             a[i] = (u[i]  - 0.10 * (u[i] - l[i]))
         if value < (l[i]):# + 0.05 * (u[i] - l[i])):
-            print "Bad under bound"
+            print("Bad under bound")
             a[i] = (l[i] + 0.10 * (u[i] - l[i]))
 
     galaxy.set_free_params(a)

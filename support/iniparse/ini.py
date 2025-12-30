@@ -42,9 +42,9 @@ Example:
 # Backward-compatiable with ConfigParser
 
 import re
-from ConfigParser import DEFAULTSECT, ParsingError, MissingSectionHeaderError
+from configparser import DEFAULTSECT, ParsingError, MissingSectionHeaderError
 
-import config
+from . import config
 
 class LineType(object):
     line = None

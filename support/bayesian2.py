@@ -5,15 +5,15 @@ import pylab
 from os.path import exists
 from scipy import optimize
 
-from support.transforms import parameter_transformation
+from .transforms import parameter_transformation
 from numpy import  ones, array, sqrt
-from support.output import plot_interpolated, plot_errorprogression
-from support.io import say
-from support import boundaries
-from support.costfunctions import lnprob
-from support.samplercontrol import make_best_PV, load_sampler, save_results, new_sampler, print_autocor
-from support.checks import fix_parameterset
-from support.leastsqbounds import leastsqbound
+from .output import plot_interpolated, plot_errorprogression
+from .io import say
+from . import boundaries
+from .costfunctions import lnprob
+from .samplercontrol import make_best_PV, load_sampler, save_results, new_sampler, print_autocor
+from .checks import fix_parameterset
+from .leastsqbounds import leastsqbound
 
 
 def initial_optimize(galaxy):
@@ -51,8 +51,8 @@ def quick_burn(galaxy, nophysics=False):
     def functie(external_params, galaxy, bounds, upper_bound, lower_bound, initial_optimum, transformer, nophysics):
         """Private cost function to work with external parameters"""
 
-        print "Initial burn-in optimization"
-        print "Physics:", nophysics==False
+        print("Initial burn-in optimization")
+        print("Physics:", nophysics==False)
 
         # Transform the parameters to internal parameters"""
         params = transformer.external_to_internal(external_params)

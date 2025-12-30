@@ -1,8 +1,15 @@
 """All routines related to generating noise in a cube"""
 
-from beam import smooth_cube
+from .beam import smooth_cube
 from numpy.random import normal
-from numpy import std, float128
+from numpy import std
+
+try:
+    from numpy import float128
+except (ImportError, AttributeError):
+    from numpy import float64 as float128
+    import warnings
+    warnings.warn("float128 not available, using float64")
 
 def __real_noise(data, beamsize, smeared_noise, galaxy):
     """Convert the beamsmeared noise to an unsmeared one"""

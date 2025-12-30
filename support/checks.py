@@ -1,8 +1,8 @@
 """Checks contains various function for checking the validity of a parameterset and for automatically fixing it"""
 
 from numpy import array, isnan
-from objects import HI
-from support.io import say
+from .objects import HI
+from .io import say
 
 def check_hardboundaries(galaxy, upper_bound, lower_bound):
     """Check if none of the parameters is out of bounds""" 
@@ -31,7 +31,7 @@ def check_physics(galaxy):
 
     # Hack: Test if the galaxy is a test file
     if galaxy.name[:len("test")] == "test":
-        print "Ignoring physics"
+        print("Ignoring physics")
         return True
 
 
@@ -55,8 +55,8 @@ def check_physics(galaxy):
 
     if sum(dKdz_total >= dKdz_gas) > 0:
         say("Gradient of the total vertical potential is smaller than gradient from only the gas", "highlightedred")
-        print dKdz_total >= dKdz_gas
-        print galaxy.velocitydispersion_function
+        print(dKdz_total >= dKdz_gas)
+        print(galaxy.velocitydispersion_function)
         return False
 
     return True
@@ -143,7 +143,7 @@ def fix_parameterset(galaxy, parameters, upper_bound, lower_bound):
 
     # Hack: only if parameters are not a test model
     if galaxy.name[:len("test")] == "test":
-        print "Test model, ignoring physics"
+        print("Test model, ignoring physics")
         return parameters
         
     #parameters = fix_physicalboundaries(parameters, galaxy)

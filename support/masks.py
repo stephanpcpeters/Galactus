@@ -1,10 +1,17 @@
 """Tools for applying masks tool the model"""
 
-import beam
-import pyfits
-from mainmodel import carthesian_coordinates, cylindrical_coordinates,\
+from . import beam
+from astropy.io import fits as pyfits
+from .mainmodel import carthesian_coordinates, cylindrical_coordinates,\
     get_maxr
-from numpy import array, zeros, sum, isnan, float128, ones, float64
+from numpy import array, zeros, sum, isnan, ones, float64
+
+try:
+    from numpy import float128
+except (ImportError, AttributeError):
+    from numpy import float64 as float128
+    import warnings
+    warnings.warn("float128 not available, using float64")
 
 def depricated__create_planefittingmask(galaxy):
     """Mask the central plane of the image"""
@@ -44,7 +51,7 @@ def convert_fittingmask_to_VXYmask(galaxy):
                   galaxy.padding*galaxy.supersampling+1:-galaxy.padding*galaxy.supersampling:galaxy.supersampling] = galaxy.mask_fitting
 
     else:
-        print "Error, supersampling beyond 2 currently unsupported"
+        print("Error, supersampling beyond 2 currently unsupported")
         raise
 
 
@@ -89,9 +96,9 @@ def get_mask_from_maskedcube(galaxy):
     try:
         cube = pyfits.open(galaxy.maskname)[0].data
         mask = 1.0*(isnan(cube) == 0)
-        print "Succesfully loaded mask"
+        print("Succesfully loaded mask")
     except:
-        print "Unable to apply mask"
+        print("Unable to apply mask")
         mask = None
 
     return mask

@@ -1,11 +1,11 @@
 """Error estimation functions"""
 
 
-from support.transforms import parameter_transformation
+from .transforms import parameter_transformation
 from numpy import array, isnan, inf, ones, pi, log
-from support.mainmodel import model
-from support.checks import check_all, check_hardboundaries
-from support.io import say
+from .mainmodel import model
+from .checks import check_all, check_hardboundaries
+from .io import say
 
 def calc_error(galaxy, a, b):
     """Calculate the error, based on the absolute-differences"""
@@ -40,35 +40,35 @@ def calc_error(galaxy, a, b):
 
 def lnprob(external_params, galaxy, nwalkers, bounds, upper_bound, lower_bound, transformer, nophysics=False):
     
-    print "\n=====================================================\n"
-      
-    # Set the parameters 
+    print("\n=====================================================\n")
+
+    # Set the parameters
     galaxy.set_free_params(external_params)
 
     # Only run if the boundaries are okay
     if check_hardboundaries(galaxy, upper_bound, lower_bound):#True:# nophysics or check_all(galaxy, bounds, upper_bound, lower_bound, False):
 
         # Run the model
-        temperature = model(galaxy)[1][0]   
+        temperature = model(galaxy)[1][0]
 
-        # Calculate the error    
+        # Calculate the error
         error, prob = calc_error(galaxy, temperature, galaxy.referenceimage[0].copy())
 
-        
+
         # Calculate the priors
         #transformer = parameter_transformation(lower_bound, upper_bound)
         prior = 0.0#transformer.lninternalprior(external_params).sum()
-        
+
         # Plot the error progression
         ##galaxy = plot_errorprogression(-prob, galaxy, nwalkers)
 
         # User output
-        print "\n"
+        print("\n")
         say("Error          %s" %  error.sum(), "highlightedgreen")
         say("Probability    %s" %  prob, "highlightedgreen")
         say("Prior          %s" %  prior, "highlightedgreen")
         say("Uncertainty    %s" %  galaxy.uncertainty, "highlightedgreen")
-        print "\n"
+        print("\n")
     else:
         say("Log probability was -inf\n" , "highlightedgreen")
         m = len(galaxy.referenceimage[0].flatten())

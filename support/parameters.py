@@ -2,9 +2,9 @@
    with parsing a .ini file"""
 
 from os.path import exists
-from io import say
-import pyfits 
-import iniparse
+from .io import say
+from astropy.io import fits as pyfits
+from . import iniparse
 from numpy import *
 
 class Galaxy:
@@ -12,7 +12,7 @@ class Galaxy:
 
     def __fancylist( listofnumbers, format="%0.2f"):
         """Format all numbers in a list, useful for printing"""
-        print "\n",listofnumbers,"\n"
+        print("\n",listofnumbers,"\n")
         return [format % i for i in listofnumbers]
     
     @property
@@ -80,8 +80,8 @@ class Galaxy:
     
     def matchtocube(self):
         """Matches parameters to an existing datacube"""
-        
-        print "Matching to pre-specified cube"
+
+        print("Matching to pre-specified cube")
 
         # Test to see if the image filename is given
         if not exists(self.image[0]):
@@ -99,9 +99,9 @@ class Galaxy:
         resolution_ra  = abs(float(header["CDELT1"]))
         resolution_dec = abs(float(header["CDELT2"]))
         if resolution_ra != resolution_dec:
-            print "Error: Pixels are not square!"
-            print "RA:  %s degree/pixel" % resolution_ra
-            print "DEC: %s degree/pixel" % resolution_dec
+            print("Error: Pixels are not square!")
+            print("RA:  %s degree/pixel" % resolution_ra)
+            print("DEC: %s degree/pixel" % resolution_dec)
             raise SystemExit
         else:
             self.cell = resolution_ra * 3600
@@ -166,28 +166,28 @@ class Galaxy:
 
                     # Assert that the cubes are targeting the same object
                     if (abs(float(header["CDELT1"])) * 3600) != self.cell:
-                        print "ERROR: Pixel size between cubes does not match!", i
+                        print("ERROR: Pixel size between cubes does not match!", i)
                         raise SystemExit
                     if (abs(float(header["CDELT2"])) * 3600) != self.cell:
-                        print "ERROR: Pixel size between cubes does not match!", i
-                        raise SystemExit                    
+                        print("ERROR: Pixel size between cubes does not match!", i)
+                        raise SystemExit
                     if self.v_cube_min != (float(header["CRVAL3"]) / 1000.):
-                        print "ERROR: Minimum velocity does not match between cubes", i
+                        print("ERROR: Minimum velocity does not match between cubes", i)
                         raise SystemExit
                     if self.v_cube_delta != (float(header["CDELT3"]) / 1000.):
-                        print "ERROR: Channel width does not match between cubes", i
+                        print("ERROR: Channel width does not match between cubes", i)
                         raise SystemExit
                     if self.v_cube_N != int(header["NAXIS3"]):
-                        print "ERROR: Channel numbers do not match between cubes", i
+                        print("ERROR: Channel numbers do not match between cubes", i)
                         raise SystemExit
                     if self.width != int(header["NAXIS1"]):
-                        print "ERROR: Width of cubes varies", i
+                        print("ERROR: Width of cubes varies", i)
                         raise SystemExit
                     if self.height != int(header["NAXIS2"]):
-                        print "ERROR: Height of cubes varies", i
+                        print("ERROR: Height of cubes varies", i)
                         raise SystemExit
                     if bmaj != bmin:
-                        print "Beam is not circular in cube %s: %s x %s" % (i, bmaj, bmin)
+                        print("Beam is not circular in cube %s: %s x %s" % (i, bmaj, bmin))
                         raise SystemExit
                     
 
@@ -203,7 +203,7 @@ class Galaxy:
                     self.referenceimage.append(data.copy())
 
                 else:
-                    print "ERROR: Image cube %s not found" % i
+                    print("ERROR: Image cube %s not found" % i)
                     raise SystemExit
 
 
@@ -236,69 +236,69 @@ class Galaxy:
                 s += "%0.2f " % i
             return s[:-1]
 
-        print "\n== PARAMETERS =="
-        print "name                       ",self.name
-        print "cell                       ",self.cell
-        print "image                      ",self.image
-        print "v_cube_min                 ",self.v_cube_min
-        print "v_cube_delta               ",self.v_cube_delta
-        print "v_cube_N                   ",self.v_cube_N
-        print "width                      ",self.width   
-        print "height                     ",self.height  
-       
-        print "shift_x                    ",self.shift_x,"\t", self.shift_x_free
-        print "shift_y                    ",self.shift_y,"\t", self.shift_y_free
-        print "v_sys                      ",self.v_sys,"\t", self.v_sys_free
-        print "distance                   ",self.distance, "\t",self.distance_free
-        print "T_spin                     ",self.T_spin
+        print("\n== PARAMETERS ==")
+        print("name                       ",self.name)
+        print("cell                       ",self.cell)
+        print("image                      ",self.image)
+        print("v_cube_min                 ",self.v_cube_min)
+        print("v_cube_delta               ",self.v_cube_delta)
+        print("v_cube_N                   ",self.v_cube_N)
+        print("width                      ",self.width)
+        print("height                     ",self.height)
+
+        print("shift_x                    ",self.shift_x,"\t", self.shift_x_free)
+        print("shift_y                    ",self.shift_y,"\t", self.shift_y_free)
+        print("v_sys                      ",self.v_sys,"\t", self.v_sys_free)
+        print("distance                   ",self.distance, "\t",self.distance_free)
+        print("T_spin                     ",self.T_spin)
 
 
-        print "rotationcurve_function     ",self.rotationcurve_function
-        print "rotationcurve_y         ",self.rotationcurve_y
-        print "rotationcurve_x        ",self.rotationcurve_x
+        print("rotationcurve_function     ",self.rotationcurve_function)
+        print("rotationcurve_y         ",self.rotationcurve_y)
+        print("rotationcurve_x        ",self.rotationcurve_x)
 
-        print "flaring_function           ",self.flaring_function
-        print "flaring_y               ",self.flaring_y
-        print "flaring_x              ",self.flaring_x
+        print("flaring_function           ",self.flaring_function)
+        print("flaring_y               ",self.flaring_y)
+        print("flaring_x              ",self.flaring_x)
 
-        print "surfacedensity_function    ",self.surfacedensity_function
-        print "surfacedensity_y        ",self.surfacedensity_y
-        print "surfacedensity_x       ",self.surfacedensity_x
+        print("surfacedensity_function    ",self.surfacedensity_function)
+        print("surfacedensity_y        ",self.surfacedensity_y)
+        print("surfacedensity_x       ",self.surfacedensity_x)
 
-        print "velocitydispersion_function",self.velocitydispersion_function
-        print "velocitydispersion_y    ",self.velocitydispersion_y
-        print "velocitydispersion_x   ",self.velocitydispersion_x
-
-
-        print "inclination_function       ",self.inclination_function
-        print "inclination_free           ",self.inclination_free
-        print "inclination_fixed          ",self.inclination_fixed
+        print("velocitydispersion_function",self.velocitydispersion_function)
+        print("velocitydispersion_y    ",self.velocitydispersion_y)
+        print("velocitydispersion_x   ",self.velocitydispersion_x)
 
 
-        print "PA_function                ",self.PA_function
-        print "PA_free                    ",self.PA_free
-        print "PA_fixed                   ",self.PA_fixed
-
-        print "halolag                    ",self.halolag_free
-
-        print "beam                       ",self.beam, "arcsec"
-        print "dispersiontensor           ",self.dispersiontensor,"\t",self.dispersiontensor_free
-        print "accuracy level             ",self.accuracy
-        print "supersampling level        ",self.supersampling
-        
+        print("inclination_function       ",self.inclination_function)
+        print("inclination_free           ",self.inclination_free)
+        print("inclination_fixed          ",self.inclination_fixed)
 
 
+        print("PA_function                ",self.PA_function)
+        print("PA_free                    ",self.PA_free)
+        print("PA_fixed                   ",self.PA_fixed)
 
-        print "================"
+        print("halolag                    ",self.halolag_free)
+
+        print("beam                       ",self.beam, "arcsec")
+        print("dispersiontensor           ",self.dispersiontensor,"\t",self.dispersiontensor_free)
+        print("accuracy level             ",self.accuracy)
+        print("supersampling level        ",self.supersampling)
+
+
+
+
+        print("================")
         return
 
 
 
     def requires_fitting(self):
         """Test all parameters and see if some can be fitted to the data"""
-        
+
         if self.image == "":
-            print "Missing reference image!"
+            print("Missing reference image!")
             return False
 
         test = self.inclination_free or self.shift_x_free or self.shift_y_free or self.PA_free or self.v_sys_free or \
@@ -515,7 +515,7 @@ class Galaxy:
         config.read(self.inifilename)
 
         # OUTPUT
-        print self.output_cube_intensity
+        print(self.output_cube_intensity)
         config.set('output','cube_intensity', self.output_cube_intensity)
         config.set('output','cube_opacity',self.output_cube_opacity)
         config.set('output','cube_total',self.output_cube_total)
@@ -644,7 +644,7 @@ class Galaxy:
 
         # Test if the config file exists
         if not exists(filename):
-            print "Ini file %s does not exist!" % filename
+            print("Ini file %s does not exist!" % filename)
             raise SystemExit
         
         # Create a config object from the ini
@@ -676,7 +676,7 @@ class Galaxy:
                 self.matchtocube()
             else:
                 # else give an error
-                print "Image file %s does not exist!" % image[0]
+                print("Image file %s does not exist!" % image[0])
                 raise SystemExit
                 
         # Otherwise just parse it from the ini file
@@ -721,7 +721,7 @@ class Galaxy:
             self.comparison = config.get("cube", "comparison")
             self.comparison_model = Galaxy()
             self.comparison_model.parse_ini(self.comparison)
-            print "> Succesfully loaded comparison model"
+            print("> Succesfully loaded comparison model")
         except:
             self.comparison = False
             self.comparison_model = None
@@ -861,7 +861,7 @@ class Galaxy:
             bad = True
 
         if bad:
-            print "\nPlease fix the above errors and retry."
+            print("\nPlease fix the above errors and retry.")
             raise SystemExit
 
 

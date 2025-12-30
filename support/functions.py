@@ -1,6 +1,6 @@
 """All the interpolation functions"""
 
-from parameters import Galaxy
+from .parameters import Galaxy
 from numpy import ones, ndarray, float64, array, cos, zeros, sqrt
 from scipy.interpolate import interp1d
 
