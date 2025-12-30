@@ -1,4 +1,12 @@
-FROM ubuntu:16.04
+# Galactus Docker Environment - Python 3.11
+#
+# NOTE: The C++ extensions (integrator2, beam2) require Phase 3 (pybind11 migration)
+# to be completed before they will work. Until then, this Dockerfile sets up the
+# Python 3.11 environment but the C++ extensions will not build.
+#
+# For the legacy Python 2.7 environment, see Dockerfile.legacy
+
+FROM python:3.11-slim-bookworm
 
 # Build arguments for user mapping
 ARG USER_ID=1000
@@ -10,38 +18,27 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
-    python2.7 \
-    python-pip \
-    python-dev \
-    python-numpy \
-    python-scipy \
-    python-matplotlib \
-    python-pyfits \
     cmake \
     g++ \
-    libboost-python-dev \
-    libboost-all-dev \
     make \
     git \
+    libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Upgrade pip and install Python packages
-RUN pip install --upgrade 'pip<21' && \
-    pip install emcee==2.2.1 PyUblas
+# Install Python packages
+RUN pip install --no-cache-dir \
+    numpy>=1.24 \
+    scipy>=1.10 \
+    matplotlib>=3.7 \
+    astropy>=5.0 \
+    emcee>=3.0 \
+    pybind11>=2.11
 
 # Set working directory
 WORKDIR /galactus
 
 # Copy the entire codebase
 COPY . /galactus/
-
-# Build the C++ extensions
-RUN cd support/src && \
-    rm -rf build && \
-    mkdir build && \
-    cd build && \
-    cmake .. && \
-    make
 
 # Create results directory
 RUN mkdir -p /galactus/results
